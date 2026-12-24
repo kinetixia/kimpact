@@ -49,7 +49,7 @@ namespace Kimpact
                 foreach (double part in rays)
                 {
                     double ahead = part * r; var h = cast(top - b.Z * ahead, down);
-                    if (h.Hit && V3.Dot(h.Normal, b.Y) > 0.3) { double bottom = h.T - Math.Sqrt(r * r - ahead * ahead) + r; if (bottom < best) { best = bottom; hit = h; } }
+                    if (h.Hit && V3.Dot(h.Normal, b.Y) > 0.3) { double bottom = h.T - Math.Sqrt(r * r - ahead * ahead) + r; /* What is higher than the hub can get stands beside the wheel, not under it. */ if (bottom < best && bottom > axle.Shortest) { best = bottom; hit = h; } }
                 }
                 ground[i] = hit.Hit ? new Ground { Hit = true, Point = top - b.Y * best, Normal = hit.Normal, Surface = hit.Surface ?? Surface.Of(null), Velocity = hit.Velocity } : default;
             }

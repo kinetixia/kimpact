@@ -36,7 +36,7 @@ export class Kimpact {
   }
   /** Your own listener. `ears` holds more of them, for effects, the map or another module. */
   set on(f) { this.mine = f }
-  get on() { return this.tell }
+  get on() { return this.mine }
   tell = (name, e) => { this.mine?.(name, e); for (const f of this.ears) f(name, e) }
 
   /**
@@ -181,7 +181,7 @@ export class Kimpact {
   #empty(car, b, q, a, far) {
     const lo = V(Infinity, Infinity, Infinity), hi = V(-Infinity, -Infinity, -Infinity)
     for (const c of q.columns) {
-      const o = turn(b, c.at)
+      const o = turn(b, c.up === car.spec.crush.low ? sub(c.at, V(0, car.spec.crush.lip)) : c.at)
       for (const k of ['x', 'y', 'z']) { const s = b.p[k] + o[k], e = s + a[k] * far; lo[k] = Math.min(lo[k], s, e); hi[k] = Math.max(hi[k], s, e) }
     }
     let empty = true
@@ -216,9 +216,12 @@ export class Kimpact {
       const far = q.depth + len(b.v) * dt * 1.5 + 0.05 + (near ? 1.2 : 0)
       if (this.#empty(car, b, q, a, far)) return
       q.columns.forEach((c, j) => {
-        const from = add(b.p, turn(b, c.at)), h = this.#cast(from, a, far, car.body, WORLD | CELL)
+        const from = add(b.p, turn(b, c.at)), wall = h => h && h.normal.y <= 0.6 && dot(h.normal, a) <= -0.2
+        let h = this.#cast(from, a, far, car.body, WORLD | CELL)
+        // A planter or a low wall is caught by the lower edge of the bumper, before the wheels climb it.
+        if (!wall(h) && c.up === car.spec.crush.low) h = this.#cast(sub(from, mul(b.y, car.spec.crush.lip)), a, far, car.body, WORLD | CELL)
         // Ramps and kerbs belong to the wheels.
-        if (!h || h.normal.y > 0.6 || dot(h.normal, a) > -0.2) return
+        if (!wall(h)) return
         const point = add(from, mul(a, h.t)), other = this.owner.get(h.collider.handle), key = other ?? h.collider.handle
         let o = bodies.get(key)
         if (!o) {
@@ -303,10 +306,10 @@ export class Kimpact {
         }
       } else if (o.parent) o.parent.applyImpulseAtPoint(o.impulse, at, true)
     }
-    if (s.crush.worst > before + 0.02) this.on('crash', { car, crush: s.crush.worst, g: car.jolt, at: hits[0]?.point ?? b.p })
+    if (s.crush.worst > before + 0.02) this.tell('crash', { car, crush: s.crush.worst, g: car.jolt, at: hits[0]?.point ?? b.p })
     for (const [seat, o] of Object.entries(s.occupants)) {
-      if (o.ejected && !car.hurt.has(seat)) { car.hurt.add(seat); this.on('ejected', { car, seat, velocity: add(b.v, turn(b, o.ejected)), harm: seated(o) }) }
-      else if (o.headG > 25 && o.awake <= 0) { this.on('hurt', { car, seat, harm: seated(o), hic: o.hic, chest: o.chestG }); Object.assign(o, { hic: 0, headG: 0, chestG: 0 }) }
+      if (o.ejected && !car.hurt.has(seat)) { car.hurt.add(seat); this.tell('ejected', { car, seat, velocity: add(b.v, turn(b, o.ejected)), harm: seated(o) }) }
+      else if (o.headG > 25 && o.awake <= 0) { this.tell('hurt', { car, seat, harm: seated(o), hic: o.hic, chest: o.chestG }); Object.assign(o, { hic: 0, headG: 0, chestG: 0 }) }
     }
   }
   /** A post, a lamp or a sign of the map breaks off. push: how fast it is thrown, in m/s, at the point `at`. */
@@ -322,7 +325,7 @@ export class Kimpact {
     this.info.delete(was); world.removeCollider(old, false)
     this.info.set(fresh.handle, { ...info, strength: undefined })
     body.applyImpulseAtPoint(mul(push, mass), at, true)
-    this.on('topple', { body, collider: fresh, info, old: was })
+    this.tell('topple', { body, collider: fresh, info, old: was })
   }
 
   /** A person who walks, staggers, falls and gets hurt. */
@@ -400,7 +403,7 @@ export class Kimpact {
     if (harm.damage < 0.5) return
     p.health = Math.max(0, p.health - harm.damage)
     p.legs = Math.max(p.legs, harm.legs)
-    this.on('hurt', { person: p, harm, ...by })
+    this.tell('hurt', { person: p, harm, ...by })
   }
 
   /** From standing to a loose body. pose: rotations per bone, relative to the parent, optional. */

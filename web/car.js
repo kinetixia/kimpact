@@ -38,7 +38,8 @@ export function feelGround(s, b, cast, coarse = false) {
       const ahead = part * r, h = cast(sub(top, mul(b.z, ahead)), down)
       if (h && dot(h.normal, b.y) > 0.3) {
         const bottom = h.t - Math.sqrt(r * r - ahead * ahead) + r
-        if (bottom < best) { best = bottom; hit = h }
+        // What is higher than the hub can get stands beside the wheel, not under it.
+        if (bottom < best && bottom > axle.shortest) { best = bottom; hit = h }
       }
     }
     return hit && { point: sub(top, mul(b.y, best)), normal: hit.normal, surface: hit.surface ?? surface(), velocity: hit.velocity }

@@ -80,7 +80,7 @@ namespace Kimpact
             Ratios = k.Gears; Final = k.Final; Reverse = k.Reverse ?? k.Gears[0] * 0.95; Shift = k.Gears.Length == 1 ? 0 : k.Shift; Efficiency = k.Efficiency ?? (k.Drive == "awd" ? 0.9 : 0.93);
             Driven = new[] { split / 2, split / 2, (1 - split) / 2, (1 - split) / 2 }; HandBrake = Rear.Load * 1.25 * grip * radius;
             Lock = k.Lock * Math.PI / 180; SteerRate = k.SteerRate * Math.PI / 180; Assist = k.Assist; AeroDrag = k.Cd * (k.Area ?? 0.83 * k.Width * k.Height); LiftFront = k.LiftFront; LiftRear = k.LiftRear;
-            Crush = new CrushSpec { Width = k.Width, Height = k.Height, Nose = -zf + overhang, Tail = k.Length - L - overhang + zr, Low = 0.5 - up, High = 0.82 - up, CellUp = 0.18 + k.Height * 0.31 - up + 0.05, Front = Z(k.CrushFront * size, k.Crush56, 7), Rear = Z(0.75 * size, 0.65, 5), Side = new ZoneSpec { Depth = 0.24, Base = 9 * m * G, Rate = 1.1e6 } };
+            Crush = new CrushSpec { Width = k.Width, Height = k.Height, Nose = -zf + overhang, Tail = k.Length - L - overhang + zr, Low = 0.5 - up, High = 0.82 - up, Lip = 0.26, CellUp = 0.18 + k.Height * 0.31 - up + 0.05, Front = Z(k.CrushFront * size, k.Crush56, 7), Rear = Z(0.75 * size, 0.65, 5), Side = new ZoneSpec { Depth = 0.24, Base = 9 * m * G, Rate = 1.1e6 } };
         }
     }
 }

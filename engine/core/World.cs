@@ -139,6 +139,7 @@ namespace Kimpact
                 else if (o.HeadG > 25 && o.Awake <= 0) { DriverHurt?.Invoke(car, Human.Seated(o)); o.Hic = o.HeadG = o.ChestG = 0; }
             }
         }
+        static bool Wall(in RayHit h, V3 a) => h.Hit && h.Normal.Y <= 0.6 && V3.Dot(h.Normal, a) <= -0.2;
         void Zones(Car car, in Frame b, double dt)
         {
             hits.Clear(); met.Clear();
@@ -153,8 +154,11 @@ namespace Kimpact
                 for (int j = 0; j < q.Columns.Length; j++)
                 {
                     V3 from = b.P + b.Out(q.Columns[j].At); var h = Engine.Cast(from, a, far, car.Body, Group.World | Group.Cell);
+                    // A planter or a low wall is caught by the lower edge of the bumper, before the wheels climb it.
+                    var body = car.Spec.Crush;
+                    if (!Wall(h, a) && q.Columns[j].Up == body.Low) h = Engine.Cast(from - b.Y * body.Lip, a, far, car.Body, Group.World | Group.Cell);
                     // Ramps and kerbs belong to the wheels.
-                    if (!h.Hit || h.Normal.Y > 0.6 || V3.Dot(h.Normal, a) > -0.2) continue;
+                    if (!Wall(h, a)) continue;
                     V3 point = from + a * h.T; var other = h.Body?.Tag as Car; object key = other ?? h.Key;
                     if (!met.TryGetValue(key, out var o))
                     {

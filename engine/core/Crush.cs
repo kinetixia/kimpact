@@ -9,7 +9,7 @@ using System.Text;
 namespace Kimpact
 {
     public struct ZoneSpec { public double Depth, Base, Rate; }
-    public sealed class CrushSpec { public double Width, Height, Nose, Tail, Low, High, CellUp; public ZoneSpec Front, Rear, Side; }
+    public sealed class CrushSpec { public double Width, Height, Nose, Tail, Low, High, Lip, CellUp; public ZoneSpec Front, Rear, Side; }
     public sealed class Column { public V3 At; public double Across, Up, Share, Peak, Bent, Force; }
     public sealed class Zone { public string Name; public V3 Axis, Side; public double Face, Depth, Base, Rate; public Column[] Columns; }
 

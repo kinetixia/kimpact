@@ -38,7 +38,7 @@ export class Things {
     if (!this.#here(t)) return
     this.list.delete(t.collider.handle)
     this.cs.info.delete(t.collider.handle); this.pieces = this.pieces.filter(p => p !== t); this.cs.world.removeRigidBody(t.body)
-    this.cs.on('gone', { thing: t })
+    this.cs.tell('gone', { thing: t })
   }
   /** Breaks a thing now. joules: what hit it. push: where the pieces go, in m/s. */
   shatter(t, { at = t.body.translation(), joules = t.strong * 2, push = V() } = {}) {
@@ -54,7 +54,7 @@ export class Things {
       const c = out(b, k.centre), from = sub(add(p, c), at), far = len(from), lone = k.volume * t.matter.density < 1e-3
       return lone ? null : this.add({ shape: 'box', size: V(Math.max(k.size.x, 1e-3), Math.max(k.size.y, 1e-3), Math.max(k.size.z, 1e-3)), material: t.material, color: t.color, hidden: t.hidden, size0: t.size, position: add(p, c), rotation: q, piece: k, velocity: add(add(add(v, cross(w, c)), mul(push, 1 / (1 + far * 2.5))), far > 1e-3 ? mul(from, scatter / far / (1 + far * 2)) : V()) })
     }).filter(Boolean)
-    this.cs.on('break', { thing: t, pieces: made, at, joules })
+    this.cs.tell('break', { thing: t, pieces: made, at, joules })
     return made
   }
   /** A blow from outside, such as a car. velocity: how fast the other one came. */
@@ -96,7 +96,7 @@ export class Things {
           if (speed < 0.8) return
           const other = thing ? thing.matter : own?.kind === 'person' ? person : own ? material('Metal') : material(info.get(c.handle)?.name ?? 'Concrete')
           const joules = energy(mass, thing ? (thing.fixed ? Infinity : thing.mass) : own?.kind === 'person' ? own.mass : own ? own.spec.mass : Infinity, speed)
-          this.cs.on('knock', { thing: t.person ? null : t, other: thing ?? null, material: t.person ? thing?.material : t.material, at, speed, joules })
+          this.cs.tell('knock', { thing: t.person ? null : t, other: thing ?? null, material: t.person ? thing?.material : t.material, at, speed, joules })
           if (thing && joules * share(thing.matter, my) > thing.strong) broken.push([thing, at, joules * share(thing.matter, my), t, was, mass, joules])
           // What gives way pushes back only until it breaks.
           const back = Math.min(joules, thing ? thing.strong / share(thing.matter, my) : Infinity) * share(my, other)
@@ -206,6 +206,6 @@ export class Things {
       const h = i.size ?? V(0.2, 4, 0.2), area = facing('box', h, axes(c.rotation()), e.dir)
       if (e.pressure * area > i.strength) cs.topple(c, { push: mul(e.dir, Math.min(25, (e.impulse * area) / (i.mass ?? 90))) })
     }
-    cs.on('blast', { at, kg })
+    cs.tell('blast', { at, kg })
   }
 }

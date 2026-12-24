@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.1
+
+- Cars no longer drive up planters and low walls and tip over. The lower edge of the bumper stops them, also in Godot and Unity.
+- `physics.on` gives back your own listener, so wrapping it no longer ends in an endless loop.
+
 ## 0.4.0
 
 - One object for a three.js game: `start()` in `play.js` keeps the steps, draws, makes maps solid and shows effects.

@@ -64,7 +64,7 @@ export function deriveSpec(k) {
     steer: { lock: ((k.lock ?? 35) * Math.PI) / 180, rate: ((k.steerRate ?? 80) * Math.PI) / 180, assist: k.assist ?? 0.55, ackermann: 0.8, calm: 27 },
     aero: { drag: (k.cd ?? 0.31) * (k.area ?? 0.83 * k.width * k.height), front: k.liftFront ?? 0.05, rear: k.liftRear ?? 0.08 }, aids: { abs: k.abs !== false, tc: k.tc !== false, esc: k.esc !== false },
     crush: {
-      width: k.width, height: k.height, nose: -zf + overhang, tail: k.length - L - overhang + zr, low: 0.5 - up, high: 0.82 - up, cellUp: 0.18 + k.height * 0.31 - up + 0.05,
+      width: k.width, height: k.height, nose: -zf + overhang, tail: k.length - L - overhang + zr, low: 0.5 - up, high: 0.82 - up, lip: 0.26, cellUp: 0.18 + k.height * 0.31 - up + 0.05,
       front: zone((k.crushFront ?? 0.9) * size, k.crush56 ?? 0.6, 7), rear: zone(0.75 * size, 0.65, 5), side: { depth: 0.24, base: 9 * m * G, rate: 1.1e6 }
     }
   }

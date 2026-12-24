@@ -45,3 +45,21 @@ test('a post breaks off', () => {
   cs.describe(w.createCollider(R.ColliderDesc.cylinder(3.5, 0.1).setTranslation(0, 3.5, -8)), { surface: 'Metal', strength: 60e3, mass: 95 })
   const car = cs.addCar(cars.Hatchback, { speed: 16 }); go(1.5); assert.ok(heard.some(e => e.name === 'topple')); assert.ok(speed(car.body) > 7)
 })
+test('a car does not climb planters and low walls, but takes a kerb', () => {
+  const drive = (height, x, fixed, v) => {
+    const { w, cs, go } = world(), size = V(1.2, height, 1.2), position = V(x, height / 2 + 0.01, -6)
+    if (fixed) cs.describe(w.createCollider(R.ColliderDesc.cuboid(0.6, height / 2, 0.6).setTranslation(x, height / 2, -6)), { surface: 'Concrete' })
+    else cs.addThing({ size, position, material: 'Metal', mass: 240, breaks: false })
+    const car = cs.addCar(cars.Hatchback, { speed: v }); car.input.throttle = 0.4
+    let tilt = 0
+    go(5, () => { const q = car.body.rotation(); tilt = Math.max(tilt, Math.acos(Math.min(1, 1 - 2 * (q.x * q.x + q.z * q.z))) * 57.3) })
+    return { tilt, z: car.body.translation().z }
+  }
+  for (const h of [0.3, 0.45, 0.6]) for (const x of [0.3, 0.75, 1.1]) for (const fixed of [false, true]) { const { tilt } = drive(h, x, fixed, 3.5); assert.ok(tilt < 9, `${fixed ? 'wall' : 'planter'} ${h} m high at ${x}: tilted ${tilt} degrees`) }
+  const kerb = drive(0.15, 0.75, true, 3.5); assert.ok(kerb.z < -20 && kerb.tilt < 7, JSON.stringify(kerb))
+})
+test('a listener can be wrapped', () => {
+  const { cs } = world(), heard = [], was = cs.on
+  cs.on = (name, e) => { was(name, e); heard.push(name) }
+  cs.blast(V(0, 1, 0), 0.1); assert.deepEqual(heard, ['blast'])
+})
