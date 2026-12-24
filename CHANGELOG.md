@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.3
+
+- Benches, bins and tables of a map settle silently after loading. Before, each of them sent a `knock`.
+
 ## 0.4.2
 
 - `place(x, position, angle)` puts a car, a person or a thing somewhere else. `physics.feet(person)` says where somebody stands.

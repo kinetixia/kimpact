@@ -68,7 +68,7 @@ export class Things {
   /** Runs before every world.step(). */
   step(dt) {
     const loose = []
-    for (const t of this.list.values()) if (!t.fixed && !t.away && !t.body.isSleeping()) loose.push(t)
+    for (const t of this.list.values()) if (!t.fixed && !t.away) { if (!t.body.isSleeping()) loose.push(t); else if (t.settling && this.cs.time > t.settling) t.settling = 0 }
     const limbs = []
     for (const p of this.cs.people) if (p.down) for (const [name, l] of Object.entries(p.down.parts)) { l.collider ??= l.body.collider(0); limbs.push(Object.assign(l, { person: p, name })) }
     this.#blows(loose, limbs, dt)
@@ -96,7 +96,9 @@ export class Things {
           if (speed < 0.8) return
           const other = thing ? thing.matter : own?.kind === 'person' ? person : own ? material('Metal') : material(info.get(c.handle)?.name ?? 'Concrete')
           const joules = energy(mass, thing ? (thing.fixed ? Infinity : thing.mass) : own?.kind === 'person' ? own.mass : own ? own.spec.mass : Infinity, speed)
-          this.cs.tell('knock', { thing: t.person ? null : t, other: thing ?? null, material: t.person ? thing?.material : t.material, at, speed, joules })
+          // Benches and bins of a map that has just been loaded sink to the ground without a sound.
+          if (own) t.settling = 0
+          if (!t.settling || (thing && !thing.settling)) this.cs.tell('knock', { thing: t.person ? null : t, other: thing ?? null, material: t.person ? thing?.material : t.material, at, speed, joules })
           if (thing && joules * share(thing.matter, my) > thing.strong) broken.push([thing, at, joules * share(thing.matter, my), t, was, mass, joules])
           // What gives way pushes back only until it breaks.
           const back = Math.min(joules, thing ? thing.strong / share(thing.matter, my) : Infinity) * share(my, other)

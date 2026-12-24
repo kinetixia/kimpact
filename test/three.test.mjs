@@ -85,6 +85,12 @@ test('in and out of a car', async () => {
   car.input.throttle = 0; car.input.brake = 1; go(3); play.leave(me); go(0.5)
   assert.ok(!me.down, 'on their feet'); assert.ok(me.view.group.visible); near(me.walker.translation().z, car.body.translation().z, 0.6, 'next to the car')
 })
+test('a city that was just loaded settles without knocks', async () => {
+  const { play, heard, go } = await game(), bin = (x, y) => { const object = new T.Object3D(); object.position.set(x, y, -12); return { object, kind: 'bin', box: [0.45, 0.95, 0.45], boxCenter: [0, 0.475, 0], surface: 'Metal' } }
+  const city = { solids: [{ tag: 'road', surface: 'asphalt', box: [200, 1, 200], position: [0, -0.5, 0] }], props: [bin(0, 0.15), bin(0.3, 0), bin(3, 0.2)], sync() {} }
+  play.city(city); go(4); assert.equal(heard.filter(e => e.name === 'knock').length, 0)
+  const car = play.car('Hatchback', { speed: 12 }); play.follow = car; go(2); assert.ok(heard.some(e => e.name === 'knock'), 'a car that hits them is heard')
+})
 test('put somewhere else: feet on the ground, at rest, standing', async () => {
   const { play, road, go } = await game(); play.map(road)
   const me = play.person({ detail: 0.3 }), car = play.car('Tiny', { position: { x: -9, y: 0, z: 0 }, speed: 10 }); play.follow = me; go(0.5)

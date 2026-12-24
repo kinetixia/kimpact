@@ -57,7 +57,7 @@ export function addCity(physics, city, { solids = true, cars: park = true, props
     if (car && look && scene) { parked.push({ prop: p, at, off, size, turned }) }
     if (car || LOOSE[p.kind]) {
       const t = physics.addThing({ size: V(size.x, size.y * 0.96, size.z), material: 'Metal', mass: car ? 1300 : LOOSE[p.kind], position: V(at.x, at.y + 0.02, at.z), rotation: turned, breaks: false, hidden: true })
-      t.body.sleep(); t.prop = p; things.push(t); loose.set(p, { body: t.body, off, thing: t })
+      t.body.sleep(); t.prop = p; t.settling = physics.time + 0.5; things.push(t); loose.set(p, { body: t.body, off, thing: t })
     } else {
       const f = FAST[p.kind], tree = p.kind === 'tree', half = tree ? Math.min(size.x, 0.36) / 2 : 0
       const c = world.createCollider((tree ? R.ColliderDesc.cylinder(size.y / 2, half) : R.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2)).setTranslation(at.x, at.y, at.z).setRotation(turned))
