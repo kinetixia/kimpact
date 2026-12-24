@@ -95,8 +95,6 @@ car.input.throttle = 1
 physics.step(1 / 60); world.step()
 ```
 
-Try the street with four cars, pedestrians and a yard full of things: `npm install`, `npm run demo`, then open `demo/index.html`.
-
 [Rapier](https://rapier.rs) · [three.js](https://threejs.org)
 
 ## In Godot and Unity

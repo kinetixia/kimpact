@@ -14,8 +14,6 @@ Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeg
 
 `install src --for web` kopiuje moduły do gry. Potrzebują pakietów `@dimforge/rapier3d-compat` i `three`.
 
-Próbna ulica: `npm install`, `npm run demo`, potem otwórz `demo/index.html`.
-
 ## Przedmioty
 
 Podajesz materiał i rozmiar, a waga, tarcie, odbicie i wytrzymałość wychodzą same. Polecenie `things` pokazuje typowe wagi i wysokość, z której rzecz pęka. Działa też woda, wiatr i wybuch podany w kilogramach trotylu.

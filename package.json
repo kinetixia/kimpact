@@ -10,7 +10,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node src/build.mjs",
-    "demo": "node demo/build.mjs",
     "test": "npm run build && node --test"
   },
   "devDependencies": {
