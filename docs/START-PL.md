@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="images/banner-still.webp">
+  <img alt="Żółte auto przebija literę k w słowie kimpact, zostaje impact" src="images/banner.webp">
+</picture>
+
 # kimpact po polsku
 
 Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeglądarkowych, w Godocie i w Unity.
