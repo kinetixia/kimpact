@@ -1,13 +1,13 @@
 ---
 name: physics
-description: "Realistic physics of a whole game: car handling and crash damage, ragdolls and injuries, things with true weight that break, float, get blown away, explosions. For browser games and other engines, with models. Use for a drivable car, a crash, a pedestrian hit, falls, crates, breaking glass or walls, water, wind, a blast, fizyka gry, jazda autem, wypadek, ragdoll, obrażenia, niszczenie, tłuczenie szyb, pływanie, wybuch. Not for maps, UI, game rules or general performance work."
+description: "Realistic physics of a whole game: car handling and crash damage, ragdolls and injuries, things with true weight that break, float, get blown away, explosions. For browser games, Godot and Unity, with models. Use for a drivable car, a crash, a pedestrian hit, falls, crates, breaking glass or walls, water, wind, a blast, fizyka gry, jazda autem, wypadek, ragdoll, obrażenia, niszczenie, tłuczenie szyb, pływanie, wybuch. Not for maps, UI, game rules or general performance work."
 ---
 
 # Physics of a whole game
 
 Command: `node "${CLAUDE_PLUGIN_ROOT}/dist/kimpact.mjs"`. Run it in the user's project folder. Do not rewrite the physics by hand. Install it, then connect it to the game.
 
-First find out where the game runs: a browser game (`package.json` with three.js or similar, an HTML page) or another engine.
+First find out where the game runs: a browser game (`package.json` with three.js or similar, an HTML page), Godot (`project.godot`), Unity (`Assets/`) or something else.
 
 ## Browser and other JavaScript games
 
@@ -74,9 +74,17 @@ physics.blast({ x: 0, y: 0.5, z: 0 }, 2)                                        
 - A blast only computes physics. Fire, smoke and light are up to the game.
 - Cars float for about a minute and then sink. People swim by themselves in deep water.
 
-## Other engines (Godot, Unity, Unreal, Blender)
+## Godot and Unity
 
-`model <car>` and `model person` write `.glb` files with separate wheels and a skeleton of 15 bones. The physics itself runs in JavaScript only, so say that clearly. Its formulas in `web/*.js` can be ported when the user asks.
+`install <project> --for godot` or `--for unity` copies the same physics as C# into `kimpact/` (Unity: `Assets/kimpact/`). Own cars from `.kimpact/cars.json` go into `CarCards.cs`, so install again after a change. `model <car>` and `model person` write the `.glb` files.
+
+- One `KimpactWorld` per scene: a node in Godot, a component on an empty object in Unity. Make everything through it: `AddCar`, `AddPerson`, `AddThing`, `AddWater`, `Blast`, `Remove`. `KimpactWorld.World` has the events (`Crashed`, `DriverHurt`, `Ejected`, `PersonHurt`, `Toppled`, `Broke`, `Knocked`, `Exploded`) and lists. Drive with `car.Input`, walk with `person.Want` in m/s.
+- `World`, `CarCards`, `Shape` and the rest are in the namespace `Kimpact`. There -z is forward in both engines. `KimpactWorld.K` and `.G` (Godot) or `.U` (Unity) convert vectors.
+- Do not move bodies of kimpact from outside and do not add a second physics to them, such as `VehicleBody3D` or wheel colliders.
+- Godot: needs the .NET edition and a C# project (a `.csproj`, made by "Create C# Solution"). Jolt is the better choice in the project settings. The map stays on collision layer 1, kimpact uses 1 to 6. Say what the ground is with metadata `surface` on the body or its shape, and `strength` (newtons) and `mass` on posts that may break off. GDScript: `SpawnCar(name, position, angle, model)` gives the body, then `DriveCar(body, throttle, brake, steer, handbrake)`, `SpawnThing(...)`, signals `CarCrashed`, `ThingBroke`, `SomebodyHurt`.
+- Unity: the map gets a `KimpactSurface` component, or physics materials named like the surface. kimpact takes five layers from `firstLayer` (24) on. Import models with glTFast and turn on Read/Write, or the metal cannot bend. An own car model needs children `Wheel1` to `Wheel4` (front left, front right, rear left, rear right). Tell the user that it was compiled against Unity 2021.3 but never run in the editor, and ask what they see.
+- A fixed step of 1/60 s is what was tested.
+- Unreal gets models only. Its physics would have to be ported from `engine/core/*.cs`.
 
 ## A new car
 

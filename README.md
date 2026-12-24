@@ -90,14 +90,38 @@ physics.step(1 / 60); world.step()
 
 Try the street with four cars, pedestrians and a yard full of things: `npm install`, `npm run demo`, then open `demo/index.html`.
 
-## In another engine
+## In Godot and Unity
+
+![A crashed car, a crate flying apart and a person on the ground, in Godot](docs/images/godot.jpg)
+
+*Godot 4.6. The car, the crate and the person come from the same code as in the browser.*
 
 ```
+node dist/kimpact.mjs install path/to/project --for godot
+node dist/kimpact.mjs install path/to/project --for unity
 node dist/kimpact.mjs model Hatchback
-node dist/kimpact.mjs model person
 ```
 
-You get `.glb` files for Godot, Unity, Unreal or Blender: cars with separate wheels, people with a skeleton. The physics itself runs in JavaScript only for now.
+The first two copy the whole physics as C#, the last one writes the model of a car as `.glb`. Put one `KimpactWorld` into the scene:
+
+```csharp
+var car = kimpact.AddCar(CarCards.Hatchback, Vector3.Zero, 0, carModel);
+car.Input.Throttle = 1;
+kimpact.AddThing(Shape.Box, new Vector3(1, 1, 0.004f), "Glass", windowPlace, isFixed: true);
+kimpact.Blast(place, 2);
+```
+
+- **Godot 4, .NET edition.** Tested in 4.6 with Jolt and with the older Godot physics. From GDScript use `SpawnCar`, `DriveCar`, `SpawnThing` and the signals.
+- **Unity.** The code compiles against Unity 2021.3. It has not been run in Unity yet. Import the models with [glTFast](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@latest).
+- **Unreal and others.** Models only, no physics.
+
+| The same scene | Browser | Godot |
+| --- | --- | --- |
+| Hatchback, 0 to 100 km/h | 8.4 s | 8.4 s |
+| Hatchback, braking from 100 km/h | 34.7 m | 34.8 m |
+| Wall at 56 km/h, mean crush of the front | 0.59 m | 0.57 m |
+| Head-on with the sedan, 50 km/h each | 0.71 m | 0.68 m |
+| Pedestrian hit at 40 km/h, thrown | 13.8 m | 14.0 m |
 
 ## Your own car
 
@@ -114,6 +138,7 @@ Put a data sheet in `.kimpact/cars.json`. If you know real test results, `fit` t
 ## Not tested yet
 
 - Frame rate on real graphics cards and phones. The browser version ran in Chromium without one.
-- Import of the `.glb` files into Godot, Unity and Unreal.
+- Anything inside the Unity editor, and the `.glb` files in Unity and Unreal.
+- Exported Godot games. The tests run the project itself.
 
 [Po polsku](docs/START-PL.md) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Sources and licences](NOTICE.md) · [MIT](LICENSE)

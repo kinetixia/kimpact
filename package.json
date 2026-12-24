@@ -1,6 +1,6 @@
 {
   "name": "kimpact",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Realistic physics of a whole game: cars, people and things.",
   "private": true,
   "license": "MIT",

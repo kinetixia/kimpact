@@ -1,9 +1,9 @@
 # kimpact po polsku
 
-Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeglądarkowych, a do innych silników daje na razie modele.
+Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeglądarkowych, w Godocie i w Unity.
 
 1. W Claude Code: `/plugin marketplace add kinetixia/kimpact`, potem `/plugin install kimpact@kimpact`.
-2. Napisz, czego chcesz, na przykład „dodaj do mojej gry w three.js auto, którym da się jeździć” „niech szyby w sklepie pękają” albo „niech skrzynie pływają w rzece”.
+2. Napisz, czego chcesz, na przykład „dodaj do mojej gry w three.js auto, którym da się jeździć”, „niech szyby w sklepie pękają” albo „niech skrzynie pływają w rzece”.
 
 ## Gra w przeglądarce
 
@@ -15,12 +15,16 @@ Próbna ulica: `npm install`, `npm run demo`, potem otwórz `demo/index.html`.
 
 Podajesz materiał i rozmiar, a waga, tarcie, odbicie i wytrzymałość wychodzą same. Polecenie `things` pokazuje typowe wagi i wysokość, z której rzecz pęka. Działa też woda, wiatr i wybuch podany w kilogramach trotylu.
 
-## Inne silniki
+## Godot i Unity
 
-`model Hatchback` i `model person` zapisują pliki `.glb`. Sama fizyka działa na razie tylko w JavaScript.
+`install folder-gry --for godot` albo `--for unity` kopiuje całą fizykę jako C#. W scenie wystarczy jeden `KimpactWorld`. `model Hatchback` i `model person` zapisują modele `.glb`.
+
+- Godot 4 w wersji .NET: sprawdzone w 4.6, wyniki takie jak w przeglądarce. Można też sterować z GDScript.
+- Unity: kod kompiluje się z Unity 2021.3, ale nie był jeszcze uruchomiony w edytorze. Modele wczytuje pakiet glTFast.
+- Unreal dostaje na razie same modele.
 
 ## Co jest zmierzone
 
 Kompakt porównano z testem prawdziwego auta: 8,4 s do 100 km/h i 34,7 m hamowania ze 100 km/h, tak jak w teście. Pozostałe auta mają typowe wartości dla swojej klasy.
 
-Nie sprawdzono jeszcze na telefonach, na zwykłej karcie graficznej ani w Godot, Unity i Unreal.
+Nie sprawdzono jeszcze na telefonach, na zwykłej karcie graficznej ani w edytorze Unity.

@@ -6,7 +6,8 @@ import { checkCard } from '../web/spec.js'
 import { material, volumeOf, toughness, share } from '../web/matter.js'
 import { measure, crash, fit, stop } from './track.mjs'
 import { carGlb, personGlb } from './glb.mjs'
-import { WEB } from 'kimpact-files'
+import { carsCs } from './csharp.mjs'
+import { WEB, CORE, GODOT, UNITY } from 'kimpact-files'
 
 const HELP = `kimpact: physics of everything in a game: cars, people and things
 
@@ -16,7 +17,7 @@ const HELP = `kimpact: physics of everything in a game: cars, people and things
   kimpact fit <car>                     tune the car to the numbers under "real" in its data sheet
   kimpact model <car|person> [--out file.glb] [--detail 1] [--color #8e1b1d]
   kimpact things                            what common things weigh and when they break
-  kimpact install [folder] --for web
+  kimpact install [folder] --for web|godot|unity
 
 <car> is a built-in name, a name from .kimpact/cars.json, or a path to a data sheet in JSON.`
 const args = process.argv.slice(2), flags = {}, words = []
@@ -38,6 +39,16 @@ const n1 = (x, d = 1) => (x === undefined ? '-' : x.toFixed(d))
 const put = (path, data) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, data) }
 const sheet = (name, c) => { const m = measure(c); return `${name.padEnd(12)} 0-50 ${n1(m.to50)} s  0-100 ${n1(m.to100)} s  top ${n1(m.top, 0)} km/h  100-0 ${n1(m.stop100)} m  corner ${n1(m.corner, 2)} g` }
 
+const engine = (to, kind) => {
+  const godot = kind === 'godot'
+  if (!existsSync(join(to, godot ? 'project.godot' : 'Assets'))) fail(godot ? `${to} is no Godot project: there is no project.godot.` : `${to} is no Unity project: there is no Assets folder.`)
+  const at = join(to, flags.dir ?? (godot ? 'kimpact' : 'Assets/kimpact')), files = { ...CORE, ...(godot ? GODOT : UNITY) }
+  let list
+  try { list = carsCs(all()) } catch (e) { fail(e.message) }
+  for (const [f, text] of Object.entries(files)) put(join(at, f), text)
+  put(join(at, 'CarCards.cs'), list)
+  console.log(`${relative(process.cwd(), at) || at}: ${Object.keys(files).length + 1} C# files. Put one ${godot ? 'KimpactWorld node into the scene. It needs the .NET edition of Godot 4' : 'KimpactWorld component on an empty object. Import .glb models with glTFast'}.`)
+}
 const commands = {
   cars() { for (const [name, c] of Object.entries(all())) { const problem = checkCard(c); console.log(problem ? `${name.padEnd(12)} ${problem}` : sheet(name, c)) } },
   measure() {
@@ -74,7 +85,8 @@ const commands = {
   install() {
     const to = resolve(words[1] ?? '.'), kind = flags.for
     if (!existsSync(to)) fail(`There is no folder ${to}.`)
-    if (kind !== 'web') fail('Say where the game runs: --for web.')
+    if (kind === 'godot' || kind === 'unity') return engine(to, kind)
+    if (kind !== 'web') fail('Say where the game runs: --for web, --for godot or --for unity.')
     const at = join(to, flags.dir ?? 'kimpact')
     for (const [f, text] of Object.entries(WEB)) put(join(at, f), text)
     const extra = own(); if (Object.keys(extra).length) put(join(at, 'my-cars.json'), JSON.stringify(extra, null, 2) + '\n')

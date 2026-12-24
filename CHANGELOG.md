@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.0
+
+- The whole physics in C# for Godot 4 (.NET) and Unity: cars, crashes, people, things, water, wind and blasts, with their looks. `install --for godot` and `--for unity`.
+- In Godot also from GDScript, with signals.
+- Tests compare C# with JavaScript number by number, and the same scenes in Godot with the browser.
+
 ## 0.2.0
 
 - New name: kimpact, formerly crashsmith. The class is now `Kimpact`, the folder `.kimpact/`.
