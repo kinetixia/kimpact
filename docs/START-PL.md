@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="images/banner-still.webp">
-  <img alt="Żółte auto przebija literę k w słowie kimpact, zostaje impact" src="images/banner.webp">
+  <img src="images/banner.webp" width="100%" alt="Tablica rejestracyjna z napisem kimpact spada na mokrą ulicę, gnie się przy uderzeniu i opiera o barierę, a dookoła lecą odłamki szkła">
 </picture>
 
 # kimpact po polsku

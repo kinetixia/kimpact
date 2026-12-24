@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/banner-still.webp">
-  <img alt="A yellow car bursts through the letter k of the word kimpact, what stays is impact" src="docs/images/banner.webp">
+  <img src="docs/images/banner.webp" width="100%" alt="A number plate that says kimpact drops onto a wet street, crumples as it hits the ground and comes to rest against a barrier, while broken glass flies around it">
 </picture>
 
 # kimpact
