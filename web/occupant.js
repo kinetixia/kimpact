@@ -1,4 +1,4 @@
-// The JavaScript twin of kit/Occupant.luau: a person in a seat while the car stops around them.
+// A person in a seat while the car stops around them.
 import { V, add, sub, mul, len, clamp } from './vec.js'
 
 const CHEST = 38, HEAD = 4.6, G = 9.81, STEP = 1 / 1920, WINDOW = 28

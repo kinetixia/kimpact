@@ -1,4 +1,4 @@
-// Data sheets. Write your own the same way, or let `crashsmith fit` tune one to measured numbers.
+// Data sheets. Write your own the same way, or let `kimpact fit` tune one to measured numbers.
 // Only `Hatchback` is checked against a road test. The others are typical numbers for their class.
 export const Hatchback = {
   // A compact hatchback with 150 hp: a VW Golf 8 1.5 eTSI DSG as measured by Auto Świat,

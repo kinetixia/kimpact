@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
-import { Crashsmith } from '../web/rapier.js'
+import { Kimpact } from '../web/rapier.js'
 import { cars, V, len } from '../web/index.js'
 await R.init()
 const near = (got, want, by, what) => assert.ok(Math.abs(got - want) <= by, `${what}: ${got}, expected ${want} ± ${by}`)
 const world = () => {
-  const w = new R.World({ x: 0, y: -9.81, z: 0 }), heard = [], cs = new Crashsmith(R, w, { on: (name, e) => heard.push({ name, ...e }) })
+  const w = new R.World({ x: 0, y: -9.81, z: 0 }), heard = [], cs = new Kimpact(R, w, { on: (name, e) => heard.push({ name, ...e }) })
   w.timestep = 1 / 60
   cs.describe(w.createCollider(R.ColliderDesc.cuboid(500, 0.5, 500).setTranslation(0, -0.5, 0)), { surface: 'Asphalt' })
   return { w, cs, heard, go(s, each) { for (let i = 0; i < s * 60; i++) { cs.step(1 / 60); w.step(); if (each?.(i / 60)) return i / 60 } } }

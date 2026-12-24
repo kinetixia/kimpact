@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { carModel, personModel, deriveSpec, cars, stride, place } from '../web/index.js'
-const cli = new URL('../dist/crashsmith.mjs', import.meta.url).pathname, inside = fn => { const cwd = mkdtempSync(join(tmpdir(), 'crashsmith-')); try { fn(cwd, (...a) => execFileSync('node', [cli, ...a], { cwd, encoding: 'utf8' })) } finally { rmSync(cwd, { recursive: true }) } }
+const cli = new URL('../dist/kimpact.mjs', import.meta.url).pathname, inside = fn => { const cwd = mkdtempSync(join(tmpdir(), 'kimpact-')); try { fn(cwd, (...a) => execFileSync('node', [cli, ...a], { cwd, encoding: 'utf8' })) } finally { rmSync(cwd, { recursive: true }) } }
 const whole = m => { const n = m.position.length / 3; assert.ok(m.index.length % 3 === 0 && m.position.every(Number.isFinite) && m.normal.every(Number.isFinite), m.name); for (const i of m.index) assert.ok(i < n) }
 
 test('models have no holes in their data', () => {
@@ -20,14 +20,8 @@ test('a planted foot does not slide', () => {
     assert.ok(Math.max(...still) - Math.min(...still) < 0.03, `${speed} m/s: ${Math.max(...still) - Math.min(...still)}`)
   }
 })
-test('the command installs into web and Roblox projects', () => inside((cwd, run) => {
-  run('install', '.', '--for', 'web'); assert.ok(existsSync(join(cwd, 'crashsmith/rapier.js')))
-  writeFileSync(join(cwd, 'default.project.json'), JSON.stringify({ name: 'x', tree: { $className: 'DataModel', ReplicatedStorage: { Mine: { $path: 'src' } } } }))
-  run('install', '.', '--for', 'roblox', '--cars', 'Tiny', '--dir', 'x')
-  const tree = JSON.parse(readFileSync(join(cwd, 'default.project.json'))).tree
-  assert.ok(tree.ReplicatedStorage.Mine && tree.ReplicatedStorage.Crashsmith && tree.StarterPlayer.StarterPlayerScripts.Crashsmith); assert.deepEqual(readdirSync(join(cwd, 'crashsmith/shared/Cars')), ['Tiny.luau'])
-  run('install', '.', '--for', 'roblox', '--cars', 'Tiny', '--file'); const x = readFileSync(join(cwd, 'crashsmith.rbxmx'), 'utf8')
-  assert.equal(x.split('<Item ').length, x.split('</Item>').length); assert.ok(x.includes('RunContext')); assert.ok(!/&(?!amp;|lt;|gt;|quot;)/.test(x))
+test('the command installs into a web project', () => inside((cwd, run) => {
+  run('install', '.', '--for', 'web'); assert.ok(existsSync(join(cwd, 'kimpact/rapier.js')))
 }))
 test('models are written as valid glb', () => inside((cwd, run) => {
   for (const what of ['Tiny', 'person']) {

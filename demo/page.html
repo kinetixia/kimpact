@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="pl"><head><meta charset="utf-8"><title>crashsmith: ulica próbna</title>
-<meta name="description" content="A browser driving game on a city street that shows the crashsmith physics: cars that crumple in crashes, people who walk, fall and get up, lamp posts that break. Drive with the keyboard or on-screen pedals, change cars, use slow motion or get out and walk. A crash test and driving simulator in 3D.">
+<html lang="pl"><head><meta charset="utf-8"><title>kimpact: ulica próbna</title>
+<meta name="description" content="A browser driving game on a city street that shows the kimpact physics: cars that crumple in crashes, people who walk, fall and get up, lamp posts that break. Drive with the keyboard or on-screen pedals, change cars, use slow motion or get out and walk. A crash test and driving simulator in 3D.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#24272a;color:#f4f3ee;font:600 15px/1.35 "Arial Narrow",Arial,"Liberation Sans Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -22,9 +22,9 @@ button kbd{font:inherit;opacity:.62;margin-left:6px}
 @media(pointer:coarse){button kbd,#help{display:none}#dash{bottom:112px}#info{bottom:112px;max-width:55vw}#pads{position:fixed;inset:auto 12px 14px;display:flex;justify-content:space-between}#pads div{display:flex;gap:8px}#pads button{width:78px;height:84px;font-size:26px}}
 </style></head><body>
 <div id="view"></div>
-<div id="cover"><div class="plate"><i></i><b>crashsmith</b></div><div id="track"><div id="bar"></div></div><div id="load">Wczytuję</div></div>
-<div id="top"><button data-act="car">Auto: <span id="car"></span><kbd>V</kbd></button><button data-act="cam">Kamera<kbd>C</kbd></button><button data-act="slow" id="slow" aria-pressed="false">Zwolnij czas<kbd>T</kbd></button><button data-act="door">Wysiądź<kbd>F</kbd></button><button data-act="reset">Nowe auto<kbd>R</kbd></button><button data-act="all">Od nowa<kbd>N</kbd></button></div>
+<div id="cover"><div class="plate"><i></i><b>kimpact</b></div><div id="track"><div id="bar"></div></div><div id="load">Wczytuję</div></div>
+<div id="top"><button data-act="car">Auto: <span id="car"></span><kbd>V</kbd></button><button data-act="cam">Kamera<kbd>C</kbd></button><button data-act="slow" id="slow" aria-pressed="false">Zwolnij czas<kbd>T</kbd></button><button data-act="door">Wysiądź<kbd>F</kbd></button><button data-act="reset">Nowe auto<kbd>R</kbd></button><button data-act="yard">Plac<kbd>P</kbd></button><button data-act="throw">Rzuć cegłę<kbd>G</kbd></button><button data-act="boom">Wybuch<kbd>B</kbd></button><button data-act="all">Od nowa<kbd>N</kbd></button></div>
 <div id="dash" class="plate"><i></i><b id="kmh">0</b><span>km/h</span><em id="gear">1</em><div id="revs"><div id="rpm"></div></div></div>
-<div id="info"><p id="note" hidden></p><p id="body"></p><p id="help">WASD albo strzałki, spacja to ręczny, mysz obraca kamerę. Na końcu ulicy jest plac i betonowa ściana.</p></div>
+<div id="info"><p id="note" hidden></p><p id="body"></p><p id="help">WASD albo strzałki, spacja to ręczny, mysz obraca kamerę. Na placu za ulicą są skrzynie, cegły, szyby, beczki i basen portowy.</p></div>
 <div id="pads"><div><button data-hold="left" aria-label="W lewo">◀</button><button data-hold="right" aria-label="W prawo">▶</button></div><div><button data-hold="brake" aria-label="Hamulec">■</button><button data-hold="gas" aria-label="Gaz">▲</button></div></div>
 <script type="module">/*SCRIPT*/</script></body></html>

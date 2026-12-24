@@ -1,4 +1,4 @@
-// The JavaScript twin of kit/Spec.luau: from the numbers of a data sheet to a whole car.
+// From the numbers of a data sheet to a whole car.
 import { V, clamp } from './vec.js'
 
 const G = 9.81, RPM = 9.5493

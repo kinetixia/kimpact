@@ -1,7 +1,8 @@
-// Draws crashsmith cars with three.js: materials, daylight, wheels, lamps and dents.
+// Draws kimpact cars with three.js: materials, daylight, wheels, lamps and dents.
 // three is handed in, so your game keeps its own copy: const look = new Look(THREE)
 import { carModel } from './carmodel.js'
 import { bend } from './crush.js'
+import { ThingViews } from './thingview.js'
 import { personModel, BONES, stride, place, loose, blend } from './person.js'
 
 export class Look {
@@ -34,6 +35,8 @@ export class Look {
     return this.models.get(key)
   }
   car(spec, { color = '#8e1b1d', flake, detail } = {}) { return new CarView(this, spec, this.paint(color, flake), detail) }
+  /** Draws every thing that physics.addThing() made, and its pieces. Call update() on it once a frame. */
+  things(scene, physics) { return new ThingViews(this, scene, physics) }
   /** A clear or grey sky to light the scene with. Returns { texture, sun } where sun is a direction. */
   sky(renderer, { elevation = 32, heading = 140, cloud = 0.25 } = {}) {
     const T = this.T, w = 512, h = 256, data = new Float32Array(w * h * 4), e = (elevation * Math.PI) / 180, a = (heading * Math.PI) / 180, sun = new T.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a))

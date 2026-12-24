@@ -26,8 +26,18 @@ export function buildStreet(T, R, world, cs, scene, sky) {
   const flat = (c, n, sx, sy, rough = 0.93, color = '#ffffff') => S({ map: texture(c, sx, sy), normalMap: texture(n, sx, sy, false), roughness: rough, color })
 
   // Ground. The street runs along z, a yard lies at its far end.
-  solid(0, -1, 0, 900, 2, 900, 'Asphalt')
-  plane(12, 260, flat(asphalt, an, 2, 43), 0, 0, -60); plane(120, 90, flat(asphalt, an, 20, 15, 0.93, '#e6e6e8'), 0, -0.002, -234.9); plane(900, 900, S({ color: '#6f6d66', roughness: 1 }), 0, -0.05, 0)
+  // With a dock in the yard, four metres deep.
+  const dock = { x0: 24, x1: 50, z0: -272, z1: -238 }
+  solid(-213, -2.5, 0, 474, 5, 900, 'Asphalt'); solid(250, -2.5, 0, 400, 5, 900, 'Asphalt')
+  solid(37, -2.5, (dock.z1 + 450) / 2, 26, 5, 450 - dock.z1, 'Asphalt'); solid(37, -2.5, (dock.z0 - 450) / 2, 26, 5, 450 + dock.z0, 'Asphalt'); solid(37, -5, -255, 26, 2, 34, 'Mud')
+  const holed = (w, d, cz, m, y, tile) => {
+    const s = new T.Shape(), h = new T.Path(), hole = [[dock.x0, dock.z0], [dock.x1, dock.z0], [dock.x1, dock.z1], [dock.x0, dock.z1]]
+    s.moveTo(-w / 2, -d / 2).lineTo(w / 2, -d / 2).lineTo(w / 2, d / 2).lineTo(-w / 2, d / 2)
+    hole.forEach(([x, z], i) => h[i ? 'lineTo' : 'moveTo'](x, cz - z)); s.holes.push(h)
+    const g = new T.ShapeGeometry(s), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile + 0.5, uv.getY(i) / tile + 0.5)
+    const o = mesh(g, m, 0, y, cz, false); o.rotation.x = -Math.PI / 2; return o
+  }
+  plane(12, 260, flat(asphalt, an, 2, 43), 0, 0, -60); holed(120, 90, -234.9, flat(asphalt, an, 1, 1, 0.93, '#e6e6e8'), -0.002, 6); holed(900, 900, 0, S({ color: '#6f6d66', roughness: 1 }), -0.05, 900)
   const white = S({ color: '#d2d2cd', roughness: 0.75 })
   for (let z = 60; z > -185; z -= 9) plane(0.13, 4, white, 0, 0.006, z)
   for (const z of [-38, -128]) for (let x = -5; x <= 5; x += 1.25) plane(0.6, 3.6, white, x, 0.007, z)
@@ -77,5 +87,12 @@ export function buildStreet(T, R, world, cs, scene, sky) {
   for (const z0 of [-33.5, -42.5, -123.5, -132.5]) for (const q of [-1, 1]) for (let i = 0; i < 4; i++) prop([[post, steel, 0, 0.475, 0], [ball, steel, 0, 0.98, 0], [band, pale, 0, 0.75, 0]], 1, 0.06, q * 6.45, z0 + (z0 > -40 && z0 < -30 || z0 > -125 && z0 < -120 ? 1 : -1) * i * 1.4, 0.13, { strength: 22e3, mass: 14 })
   const can = new T.CylinderGeometry(0.24, 0.21, 0.85, 18), rim = new T.TorusGeometry(0.24, 0.022, 8, 20), green = S({ color: '#2f4137', roughness: 0.55, metalness: 0.3 })
   for (let z = 38; z > -180; z -= 31) prop([[can, green, 0, 0.43, 0], [rim, steel, 0, 0.86, 0, Math.PI / 2]], 0.88, 0.24, (z % 2 ? 1 : -1) * 6.75, z, 0.13, { strength: 5e3, mass: 28 })
-  return { loose, asphalt }
+  // The dock: walls, a rim to trip over, and water.
+  const wet = flat(plaster, pn, 9, 1.4, 0.8, '#6d7069'), rimM = S({ color: '#b9a23a', roughness: 0.8 }), W = dock.x1 - dock.x0, D = dock.z1 - dock.z0, mx = (dock.x0 + dock.x1) / 2, mz = (dock.z0 + dock.z1) / 2
+  for (const [x, z, w, d] of [[dock.x0 - 0.15, mz, 0.3, D + 0.6], [dock.x1 + 0.15, mz, 0.3, D + 0.6], [mx, dock.z0 - 0.15, W, 0.3], [mx, dock.z1 + 0.15, W, 0.3]]) { mesh(new T.BoxGeometry(w, 4.1, d), wet, x, -2.04, z, false); mesh(new T.BoxGeometry(w, 0.02, d), rimM, x, 0.012, z, false) }
+  plane(W, D, S({ color: '#3a3d33', roughness: 1 }), mx, -4, mz)
+  const waves = texture(bumps(canvas(512, 512, (g, w, h) => { const d = g.createImageData(w, h), k = 6.28318 / w; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (const [a, b, s, p] of [[3, 2, 1, 0], [-2, 5, 0.8, 1.3], [7, -3, 0.5, 2.1], [5, 9, 0.35, 0.4], [-11, 6, 0.25, 3.3], [14, 11, 0.14, 5]]) v += s * Math.sin((x * a + y * b) * k + p); const i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 128 + v * 38; d.data[i + 3] = 255 } g.putImageData(d, 0, 0) }), 1.4), W / 7, D / 7, false)
+  const water = plane(W, D, new T.MeshPhysicalMaterial({ color: '#21352f', roughness: 0.06, metalness: 0, transparent: true, opacity: 0.86, normalMap: waves, normalScale: new T.Vector2(0.35, 0.35), envMapIntensity: 1.2 }), mx, -0.55, mz); water.castShadow = false
+  cs.addWater({ min: { x: dock.x0, y: -4, z: dock.z0 }, max: { x: dock.x1, y: -0.55, z: dock.z1 } })
+  return { loose, asphalt, waves, dock }
 }

@@ -1,4 +1,4 @@
-// Puts the cars and people of crashsmith into a Rapier world. Rapier moves the solid parts, this
+// Puts the cars, people and things of kimpact into a Rapier world. Rapier moves the solid parts, this
 // file asks it what the wheels and crumple zones touch and hands it the forces.
 import { V, add, sub, mul, dot, cross, len, unit, clamp, turn } from './vec.js'
 import { surface } from './tire.js'
@@ -6,9 +6,10 @@ import { dent } from './crush.js'
 import { newOccupant } from './occupant.js'
 import { deriveSpec } from './spec.js'
 import { newCar, feelGround, stepCar, setSpeed } from './car.js'
+import { Things } from './things.js'
 import { Mass, Joints, struck, landing, seated, balance, tone, newGait, walk } from './body.js'
 
-const WORLD = 1, CELL = 2, SHELL = 4, PERSON = 8, WALKER = 16
+const WORLD = 1, CELL = 2, SHELL = 4, PERSON = 8, WALKER = 16, LIGHT = 32
 const groups = (member, filter) => ((member << 16) | filter) >>> 0
 const axes = q => {
   const { x, y, z, w } = q
@@ -21,23 +22,50 @@ const qrot = (q, v) => { const u = V(q.x, q.y, q.z), t = mul(cross(u, v), 2); re
 /** Rotation as an axis times an angle. */
 const qlog = q => { const s = Math.hypot(q.x, q.y, q.z), k = q.w < 0 ? -1 : 1, a = 2 * Math.atan2(s, Math.abs(q.w)); return s < 1e-6 ? V() : mul(V(q.x, q.y, q.z), (k * a) / s) }
 
-export class Crashsmith {
+export class Kimpact {
   /**
    * R: the Rapier module. world: a Rapier world with gravity (0, -9.81, 0).
-   * on(event, data) hears 'crash', 'hurt', 'topple' and 'ejected'.
+   * on(event, data) hears 'crash', 'hurt', 'topple', 'ejected', 'break', 'knock', 'blast' and 'gone'.
    */
   constructor(R, world, { on = () => {}, water = 0 } = {}) {
     Object.assign(this, { R, world, on, water })
     this.cars = []; this.people = []; this.info = new Map(); this.owner = new Map(); this.known = 0; this.time = 0
+    this.things = new Things(this, { heavy: groups(WORLD, 0xffff), light: groups(LIGHT, 0xffff) })
   }
   /**
    * Describe a collider of the map. surface: a material name such as 'Asphalt'. strength: newtons
    * until a post gives way, then it becomes a loose body with `mass` kilograms.
    */
   describe(collider, info = {}) {
-    collider.setCollisionGroups(groups(WORLD, 0xffff))
-    this.info.set(collider.handle, { ...info, surface: surface(info.surface) })
+    collider.setCollisionGroups(info.group ?? groups(WORLD, 0xffff))
+    const ground = surface(info.surface)
+    this.info.set(collider.handle, { ...info, name: info.surface, surface: ground })
+    if (!info.thing && ground.grip < 0.75) collider.setFriction(0.6 * ground.grip)
     return collider
+  }
+  /**
+   * A loose or fixed thing: addThing({ shape: 'box', size: { x, y, z }, material: 'Wood', position, rotation,
+   * fixed, fill, velocity, color }). shape: box, ball or cylinder (standing). fill: how much of it is solid,
+   * 0.12 for a crate. Weight, friction, bounce and breaking follow from the material.
+   */
+  addThing(options) { return this.things.add(options) }
+  /** Water in a box: { min, max } in metres, max.y is the surface. flow: its speed, density: 1025 for the sea. */
+  addWater(area) { this.things.waters.push(area); return area }
+  /** An explosion of kg kilograms of TNT. */
+  blast(at, kg = 1) { this.things.blast(at, kg) }
+  get wind() { return this.things.wind }
+  set wind(v) { this.things.wind = V(v.x, v.y, v.z) }
+  /** Is there nothing solid between two points? */
+  sees(from, to, own) {
+    const gap = sub(to, from), d = len(gap)
+    if (d < 0.3) return true
+    const h = this.world.castRay(new this.R.Ray(from, mul(gap, 1 / d)), d - 0.1, true, undefined, groups(CELL, WORLD | CELL | LIGHT), undefined, own, c => !this.info.get(c.handle)?.thing || this.info.get(c.handle).thing.mass > 200)
+    return !h
+  }
+  /** Hurts a person. harm: as blow(), struck() or landing() return it. */
+  injure(p, harm, by = {}) {
+    if (harm.down && !p.down) this.fall(p, { stunned: Math.max(0.6, harm.stunned) })
+    this.#harm(p, harm, by)
   }
   #adopt() {
     if (this.world.colliders.len() === this.known) return
@@ -50,15 +78,15 @@ export class Crashsmith {
     const q = heading(angle), b = axes(q), p = add(position, V(0, spec.comHeight, 0))
     const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y, p.z).setRotation(q).setLinvel(...Object.values(mul(b.z, -speed))).setCcdEnabled(true).setCanSleep(false)
       .setAdditionalMassProperties(spec.mass, V(), I, { x: 0, y: 0, z: 0, w: 1 }))
-    const cell = world.createCollider(R.ColliderDesc.cuboid(c.cell.x / 2, c.cell.y / 2, c.cell.z / 2).setTranslation(c.middle.x, c.middle.y, c.middle.z).setDensity(0).setFriction(0.45).setRestitution(0.05).setCollisionGroups(groups(CELL, WORLD | CELL)), body)
+    const cell = world.createCollider(R.ColliderDesc.cuboid(c.cell.x / 2, c.cell.y / 2, c.cell.z / 2).setTranslation(c.middle.x, c.middle.y, c.middle.z).setDensity(0).setFriction(0.45).setRestitution(0.05).setCollisionGroups(groups(CELL, WORLD | CELL | LIGHT)), body)
     // People meet the outside of the car: bumper, bonnet, windscreen, roof.
     const w = k.width / 2 - 0.03, low = 0.2 - spec.comHeight, waist = k.height * 0.6 - spec.comHeight, lip = k.height * 0.48 - spec.comHeight, roof = k.height - spec.comHeight, cowl = -k.nose + k.nose * 0.52
     const hull = [], both = (y, z, x = w) => hull.push(-x, y, z, x, y, z)
     both(low, -k.nose + 0.05, w * 0.9); both(lip, -k.nose + 0.02, w * 0.85); both(waist, cowl); both(low, k.tail - 0.05); both(waist, k.tail - 0.05)
-    const lower = world.createCollider(R.ColliderDesc.convexHull(new Float32Array(hull)).setDensity(0).setFriction(0.3).setRestitution(0).setCollisionGroups(groups(SHELL, PERSON)), body)
+    const lower = world.createCollider(R.ColliderDesc.convexHull(new Float32Array(hull)).setDensity(0).setFriction(0.3).setRestitution(0).setCollisionGroups(groups(SHELL, PERSON | LIGHT)), body)
     hull.length = 0
     both(waist - 0.02, cowl, w * 0.92); both(roof, cowl + (roof - waist) * 1.5, w * 0.72); both(roof, k.tail - 0.55, w * 0.72); both(waist - 0.02, k.tail - 0.1, w * 0.92)
-    const upper = world.createCollider(R.ColliderDesc.convexHull(new Float32Array(hull)).setDensity(0).setFriction(0.3).setRestitution(0).setCollisionGroups(groups(SHELL, PERSON)), body)
+    const upper = world.createCollider(R.ColliderDesc.convexHull(new Float32Array(hull)).setDensity(0).setFriction(0.3).setRestitution(0).setCollisionGroups(groups(SHELL, PERSON | LIGHT)), body)
     const car = { kind: 'car', card, spec, state, body, cell, shell: [lower, upper], input: { throttle: 0, brake: 0, steer: 0, handbrake: driver ? 0 : 1 }, quiet: 0, hurt: new Set(), jolt: 0 }
     if (driver) state.occupants.driver = newOccupant({ belted, airbag: card.airbag !== false, door: -1 })
     for (const x of [cell, lower, upper]) this.owner.set(x.handle, car)
@@ -96,7 +124,7 @@ export class Crashsmith {
         let o = bodies.get(key)
         if (!o) {
           const parent = h.collider.parent(), loose = parent?.isDynamic(), info = this.info.get(h.collider.handle)
-          o = { id: key, collider: h.collider, parent: loose ? parent : null, velocity: loose ? parent.velocityAtPoint(point) : V(), mass: loose ? parent.mass() : Infinity, strength: info?.strength, points: V(), count: 0 }
+          o = { id: key, thing: info?.thing, collider: h.collider, parent: loose ? parent : null, velocity: loose ? parent.velocityAtPoint(point) : V(), mass: loose ? parent.mass() : Infinity, strength: info?.strength, points: V(), count: 0 }
           if (other) {
             // The faster one of two cars works out the crash for both.
             const back = { ...o, car: other }, face = this.#facing(other, h.normal)
@@ -125,6 +153,7 @@ export class Crashsmith {
     const { world } = this
     this.time += dt
     this.#adopt()
+    this.things.step(dt)
     // Decide once per frame who leads in each pair.
     for (const car of this.cars) car.leads = null
     for (const a of this.cars) for (const c of this.cars) {
@@ -142,7 +171,8 @@ export class Crashsmith {
     car.quiet = idle ? car.quiet + dt : 0
     // A parked car costs nothing until something comes near.
     const near = () => this.cars.some(o => o !== car && !(o.quiet > 1) && len(sub(o.body.translation(), b.p)) < 8 + len(o.body.linvel()) * 0.4) || this.people.some(p => p.down && len(sub(p.down.parts.LowerTorso.body.translation(), b.p)) < 4)
-    if (car.quiet > 1.5 && !near()) { if (!car.body.isSleeping()) car.body.sleep(); return }
+    if (car.quiet > 1.5 && !near() && !this.things.at(b.p, 1.2)) { if (!car.body.isSleeping()) car.body.sleep(); return }
+    this.things.car(car, b, dt)
     const ground = this.#ground(car, b), hits = this.#zones(car, b, dt, bodies), before = s.crush.worst
     const out = stepCar(s, b, car.input, ground, hits.length ? hits : null, dt)
     car.body.resetForces(false); car.body.resetTorques(false)
@@ -153,6 +183,12 @@ export class Crashsmith {
     for (const o of bodies.values()) {
       if (!o.count) continue
       const at = mul(o.points, 1 / o.count)
+      if (o.thing) {
+        // A thing breaks or takes the blow. A pane or a crate does not stop a car.
+        const v = sub(b.v, o.velocity)
+        if ((o.impulse || o.broken) && this.things.hit(o.thing, { at, mass: car.spec.mass, velocity: v })) continue
+        if (o.thing.fixed) continue
+      }
       if (o.broken && !o.parent) this.#topple(o, at, car)
       if (!o.impulse) continue
       if (o.car) {
@@ -189,7 +225,7 @@ export class Crashsmith {
   addPerson({ position = V(), angle = 0, height = 1.76, mass = 75, health = 100 } = {}) {
     const { R, world } = this, h = height
     const walker = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(position.x, position.y + h / 2, position.z).lockRotations().setLinearDamping(0).setCanSleep(false))
-    const capsule = world.createCollider(R.ColliderDesc.capsule(h / 2 - 0.24, 0.24).setMass(mass).setFriction(0).setRestitution(0).setCollisionGroups(groups(WALKER, WORLD | WALKER | CELL)), walker)
+    const capsule = world.createCollider(R.ColliderDesc.capsule(h / 2 - 0.24, 0.24).setMass(mass).setFriction(0).setRestitution(0).setCollisionGroups(groups(WALKER, WORLD | WALKER | CELL | LIGHT)), walker)
     const person = { kind: 'person', walker, capsule, height: h, mass, health, want: V(), angle, gait: newGait(), phase: 0, legs: 0, down: null, falling: 0, standing: false, stagger: 0, rising: 0 }
     this.owner.set(capsule.handle, person)
     this.people.push(person)
@@ -198,7 +234,7 @@ export class Crashsmith {
   #live(p, dt) {
     if (p.rising > 0) p.rising = Math.max(0, p.rising - dt)
     if (p.down) return this.#lie(p, dt)
-    const at = p.walker.translation(), v = p.walker.linvel(), foot = this.#cast(at, V(0, -1), p.height / 2 + 0.12, p.walker, WORLD | CELL)
+    const at = p.walker.translation(), v = p.walker.linvel(), foot = this.#cast(at, V(0, -1), p.height / 2 + 0.12, p.walker, WORLD | CELL | LIGHT)
     // A car about to hit: become a body now, so that the blow meets limbs and not a post.
     for (const car of this.cars) {
       const b = this.frame(car), k = car.spec.crush, rel = sub(at, b.p), l = V(dot(rel, b.x), dot(rel, b.y), dot(rel, b.z))
@@ -217,7 +253,17 @@ export class Crashsmith {
       this.#harm(p, harm, { car, speed })
       return
     }
-    const flat = V(v.x, 0, v.z)
+    const flat = V(v.x, 0, v.z), pool = this.things.at(at, p.height / 2), deep = pool ? clamp((pool.max.y - at.y + p.height / 2) / p.height, 0, 1) : 0
+    p.wet = deep
+    if (deep > 0.45) p.falling = Math.min(p.falling, 4)
+    if (deep > 0.78) {
+      // Swimming: the head stays up, slow strokes.
+      p.standing = false
+      const want = mul(p.want, 0.6 / Math.max(1, len(p.want))), up = clamp((pool.max.y - p.height * 0.36 - at.y) * 2.5, -1.2, 1.2), k = 1 - Math.exp(-dt * 2.5)
+      p.walker.setLinvel(V(v.x + (want.x + (pool.flow?.x ?? 0) - v.x) * k, v.y + (up - v.y) * (1 - Math.exp(-dt * 6)) + 9.81 * dt, v.z + (want.z + (pool.flow?.z ?? 0) - v.z) * k), true)
+      p.gait.velocity = flat; p.phase += dt * 0.7
+      return
+    }
     if (foot) {
       if (!p.standing && p.falling > 4) {
         const harm = landing(p.falling)
@@ -237,7 +283,7 @@ export class Crashsmith {
       }
       p.stagger = Math.max(0, p.stagger - dt)
       const grip = Math.min(1, this.info.get(foot.collider.handle)?.surface.grip ?? 1)
-      const [now] = walk(p.gait, p.stagger ? mul(p.gait.velocity, 0.6) : p.rising ? V() : p.want, dt, grip, p.legs)
+      const [now] = walk(p.gait, p.stagger ? mul(p.gait.velocity, 0.6) : p.rising ? V() : deep > 0.1 ? mul(p.want, 1 - 0.75 * deep) : p.want, dt, grip, p.legs)
       const lift = (p.height / 2 - foot.t) * 12
       p.walker.setLinvel(V(now.x, clamp(lift, -3, 3), now.z), true)
       if (len(now) > 0.2) { const goal = Math.atan2(-now.x, -now.z); let d = goal - p.angle; d = Math.atan2(Math.sin(d), Math.cos(d)); p.angle += clamp(d, -7 * dt, 7 * dt) }
@@ -245,7 +291,7 @@ export class Crashsmith {
     } else { p.standing = false; p.falling = Math.max(p.falling, -v.y); p.gait.velocity = flat }
   }
   #harm(p, harm, by) {
-    if (harm.damage <= 0) return
+    if (harm.damage < 0.5) return
     p.health = Math.max(0, p.health - harm.damage)
     p.legs = Math.max(p.legs, harm.legs)
     this.on('hurt', { person: p, harm, ...by })
@@ -260,7 +306,7 @@ export class Crashsmith {
       const c = add(base, qrot(q0, V(x * h, y * h, z * h)))
       const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(c.x, c.y, c.z).setRotation(q0).setLinvel(v.x, v.y, v.z).setAngularDamping(0.6).setCcdEnabled(true))
       const shape = half > 0 ? R.ColliderDesc.capsule(half * h, r * h) : R.ColliderDesc.ball(r * h)
-      const col = world.createCollider(shape.setMass(share * p.mass).setFriction(0.62).setRestitution(0).setCollisionGroups(groups(PERSON, WORLD | SHELL | PERSON)), body)
+      const col = world.createCollider(shape.setMass(share * p.mass).setFriction(0.62).setRestitution(0).setCollisionGroups(groups(PERSON, WORLD | SHELL | PERSON | LIGHT)), body)
       this.owner.set(col.handle, p)
       parts[name] = { body, rest: V(x * h, y * h, z * h) }
     }
@@ -328,7 +374,8 @@ export class Crashsmith {
     p.down = null
   }
   remove(x) {
-    if (x.kind === 'car') { for (const c of [x.cell, ...x.shell]) this.owner.delete(c.handle); this.world.removeRigidBody(x.body); this.cars = this.cars.filter(c => c !== x) }
+    if (x.kind === 'thing') this.things.remove(x)
+    else if (x.kind === 'car') { for (const c of [x.cell, ...x.shell]) this.owner.delete(c.handle); this.world.removeRigidBody(x.body); this.cars = this.cars.filter(c => c !== x) }
     else { if (x.down) this.#clear(x); this.owner.delete(x.capsule.handle); this.world.removeRigidBody(x.walker); this.people = this.people.filter(c => c !== x) }
   }
 }

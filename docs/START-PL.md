@@ -1,9 +1,9 @@
-# crashsmith po polsku
+# kimpact po polsku
 
-Realistyczna fizyka aut i ludzkiego ciała do gier w przeglądarce i do Roblox, a do innych silników gotowe modele.
+Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeglądarkowych, a do innych silników daje na razie modele.
 
-1. W Claude Code: `/plugin marketplace add kinetixia/crashsmith`, potem `/plugin install crashsmith@crashsmith`.
-2. Napisz, czego chcesz, na przykład „dodaj do mojej gry w three.js auto, którym da się jeździć” albo „niech przechodzień realistycznie upada po potrąceniu”.
+1. W Claude Code: `/plugin marketplace add kinetixia/kimpact`, potem `/plugin install kimpact@kimpact`.
+2. Napisz, czego chcesz, na przykład „dodaj do mojej gry w three.js auto, którym da się jeździć” „niech szyby w sklepie pękają” albo „niech skrzynie pływają w rzece”.
 
 ## Gra w przeglądarce
 
@@ -11,22 +11,16 @@ Realistyczna fizyka aut i ludzkiego ciała do gier w przeglądarce i do Roblox, 
 
 Próbna ulica: `npm install`, `npm run demo`, potem otwórz `demo/index.html`.
 
-## Roblox
+## Przedmioty
 
-| Krok | Co zrobić |
-| --- | --- |
-| 1 | `install . --for roblox`. Bez Rojo powstaje plik `crashsmith.rbxmx` |
-| 2 | Bez Rojo: prawy przycisk na ReplicatedStorage, Insert from File, wybierz ten plik |
-| 3 | Daj klockowi tag `CrashsmithSpawn` i atrybut `Car` o wartości `Hatchback` |
-
-Wyginana blacha używa EditableMesh. W opublikowanej grze trzeba mieć na to zgodę Roblox. Bez niej auto jeździ tak samo, ale ma prostą karoserię.
+Podajesz materiał i rozmiar, a waga, tarcie, odbicie i wytrzymałość wychodzą same. Polecenie `things` pokazuje typowe wagi i wysokość, z której rzecz pęka. Działa też woda, wiatr i wybuch podany w kilogramach trotylu.
 
 ## Inne silniki
 
-`model Hatchback` i `model person` zapisują pliki `.glb`. Sama fizyka działa tylko w JavaScript i Luau.
+`model Hatchback` i `model person` zapisują pliki `.glb`. Sama fizyka działa na razie tylko w JavaScript.
 
 ## Co jest zmierzone
 
 Kompakt porównano z testem prawdziwego auta: 8,4 s do 100 km/h i 34,7 m hamowania ze 100 km/h, tak jak w teście. Pozostałe auta mają typowe wartości dla swojej klasy.
 
-Nie sprawdzono jeszcze w prawdziwym Roblox Studio, na telefonach ani w Godot, Unity i Unreal.
+Nie sprawdzono jeszcze na telefonach, na zwykłej karcie graficznej ani w Godot, Unity i Unreal.

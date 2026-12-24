@@ -1,4 +1,4 @@
-// Writes models as .glb for Blender, Godot, Unity, Unreal, Roblox Studio and any browser engine.
+// Writes models as .glb for Blender, Godot, Unity, Unreal and any browser engine.
 import { carModel } from '../web/carmodel.js'
 import { personModel, BONES } from '../web/person.js'
 import { deriveSpec } from '../web/spec.js'
@@ -8,7 +8,7 @@ const linear = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 25
 const LOOK = { glass: ['#0b1013', 0, 0.04, 0.7], black: ['#08080a', 0, 0.32], gap: ['#040404', 0, 1], trim: ['#141517', 0, 0.8], bowl: ['#1d2023', 0.7, 0.3], cover: ['#ffffff', 0, 0.02, 0.14], light: ['#ffffff', 0, 0.4, 1, '#eaf3ff'], beam: ['#dfe8ee', 0.7, 0.12], red: ['#4c0407', 0, 0.14], glow: ['#ff2a22', 0, 0.4, 1, '#ff1610'], mesh: ['#050506', 0, 0.7], chrome: ['#d5d8dd', 1, 0.1], plate: ['#ececea', 0, 0.5], eu: ['#123a9c', 0, 0.5], under: ['#060607', 0, 1], cloth: ['#222326', 0, 0.96], rubber: ['#111112', 0, 0.9], groove: ['#030303', 0, 1], alloy: ['#aeb2b7', 0.92, 0.27], disc: ['#74777a', 0.9, 0.42] }
 
 class Glb {
-  constructor() { this.bin = []; this.size = 0; this.json = { asset: { version: '2.0', generator: 'crashsmith' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] }; this.known = new Map() }
+  constructor() { this.bin = []; this.size = 0; this.json = { asset: { version: '2.0', generator: 'kimpact' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] }; this.known = new Map() }
   data(array, type, target, bounds) {
     const raw = Buffer.from(array.buffer, array.byteOffset, array.byteLength), pad = (4 - (raw.length % 4)) % 4, width = { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type], j = this.json
     j.bufferViews.push({ buffer: 0, byteOffset: this.size, byteLength: raw.length, ...(target ? { target } : {}) }); this.bin.push(raw, Buffer.alloc(pad)); this.size += raw.length + pad
@@ -42,7 +42,7 @@ export function carGlb(card, { detail = 1, color = '#8e1b1d' } = {}) {
   const children = model.meshes.map(m => g.node({ name: `${m.name}_${m.material}`, mesh: g.mesh(m.name, m, look(m.material)), translation: [0, spec.comHeight, 0] }, false)), wheel = model.wheel.map(m => [m, g.mesh(m.name, m, look(m.material))])
   let i = 0
   for (const axle of ['front', 'rear']) for (const side of [-1, 1]) children.push(g.node({ name: `Wheel${++i}`, translation: [(side * spec.axles[axle].track) / 2, spec.tire.radius, spec.axles[axle].z], ...(side < 0 ? { rotation: [0, 1, 0, 0] } : {}), children: wheel.map(([m, mesh]) => g.node({ name: `Wheel${i}_${m.material}`, mesh }, false)) }, false))
-  g.node({ name: card.name ?? 'Car', children, extras: { tag: 'CrashsmithCar', card } })
+  g.node({ name: card.name ?? 'Car', children, extras: { tag: 'KimpactCar', card } })
   return g.toBuffer()
 }
 /** A skinned person with the bones LowerTorso, UpperTorso, Head, LeftUpperArm and so on. */

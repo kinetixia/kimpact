@@ -1,10 +1,10 @@
 {
-  "name": "crashsmith",
-  "displayName": "crashsmith",
-  "version": "0.1.0",
-  "description": "Realistic physics of cars and the human body for browser games, ordinary games and Roblox: driving, crumpling bodywork, injuries, falls, with car and person models.",
+  "name": "kimpact",
+  "displayName": "kimpact",
+  "version": "0.2.0",
+  "description": "Realistic physics of a whole game: cars that crumple, people who fall and get hurt, things with true weight that break, float and fly. For browser games and ordinary games, with models.",
   "author": { "name": "Kinetixia", "email": "kinetixia@proton.me" },
-  "repository": "https://github.com/kinetixia/crashsmith",
+  "repository": "https://github.com/kinetixia/kimpact",
   "license": "MIT",
-  "keywords": ["physics", "cars", "ragdoll", "crash", "threejs", "rapier", "roblox", "gltf"]
+  "keywords": ["physics", "cars", "ragdoll", "destruction", "buoyancy", "crash", "threejs", "rapier", "gltf"]
 }

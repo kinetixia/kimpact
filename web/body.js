@@ -1,4 +1,6 @@
-// The JavaScript twin of kit/Injury.luau and kit/Body.luau.
+// What a blow does to a person, how heavy each part of the body is and how far joints bend.
+// The curves come from crash research and give the risk for an average adult. They make a game
+// believable. They are no tool for judging real accidents.
 import { V, add, sub, mul, dot, len, clamp } from './vec.js'
 
 const G = 9.81
@@ -9,15 +11,22 @@ function normal(z) {
 }
 const from0 = (a, b, x) => Math.max(0, logistic(a, b, x) - logistic(a, b, 0))
 export const Injury = {
+  // Serious injury (AIS 3+): HIC15 by the NCAP curve in 73 FR 40016, and peak chest acceleration in g.
   head: hic => (hic <= 1 ? 0 : normal((Math.log(hic) - 7.45231) / 0.73998)),
   chest: g => from0(3.1493, 0.063, g),
+  // Death and severe injury (AIS 4+) of a pedestrian at an impact speed, fitted to Tefft 2011.
   pedestrian: kmh => from0(5.06, 0.0759, kmh) / (1 - logistic(5.06, 0.0759, 0)),
   pedestrianSevere: kmh => from0(4.55, 0.0915, kmh) / (1 - logistic(4.55, 0.0915, 0)),
+  // Half of adults die from about 15 m (17 m/s).
   fall: speed => from0(7.5, 0.444, speed),
   any: (a, b) => 1 - (1 - a) * (1 - b),
   damage: (death, serious) => Math.min(100, death * 200 + serious * 25)
 }
-/** Share of body weight per part, and joints in degrees. See kit/Body.luau for the meaning. */
+/**
+ * Share of body weight per part, men, de Leva 1996. Joints in degrees: bend is a hinge from straight
+ * to fully bent, + is forward. Otherwise a cone around tilt (forward, outward) with a half angle and a
+ * twist. strong: what trained muscles hold, in Nm.
+ */
 export const Mass = { Head: 0.0694, UpperTorso: 0.3229, LowerTorso: 0.1117, UpperArm: 0.0271, LowerArm: 0.0162, Hand: 0.0061, UpperLeg: 0.1416, LowerLeg: 0.0433, Foot: 0.0137 }
 export const Joints = {
   Neck: { tilt: [0, 0], cone: 50, twist: 60, strong: 25, slack: 1.5 }, Waist: { tilt: [12, 0], cone: 32, twist: 30, strong: 160, slack: 8 }, Shoulder: { tilt: [55, 40], cone: 92, twist: 70, strong: 60, slack: 1.5 },

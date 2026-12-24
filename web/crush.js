@@ -1,4 +1,4 @@
-// The JavaScript twin of kit/Crush.luau: crumple zones as real forces.
+// Crumple zones as real forces.
 import { V, add, sub, mul, dot, cross, len, clamp, turn } from './vec.js'
 
 function zone(name, axis, side, face, depth, width, base, rate, spots) {

@@ -1,4 +1,5 @@
-// The JavaScript twin of kit/Tire.luau. test/twin.test.mjs keeps both the same.
+// Tyre forces: Pacejka's magic formula with combined slip, load sensitivity and a relaxation
+// length. The slip is a state in metres, so a parked car holds on a slope instead of creeping.
 import { clamp } from './vec.js'
 
 const surf = (grip, slide, rolling, soft, rough, wet) => ({ grip, slide, rolling, soft, rough, wet })

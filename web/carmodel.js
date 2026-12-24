@@ -12,7 +12,7 @@ const STYLES = {
 const N3 = (S, u, v, eu, ev) => norm(cross3(sub3(S(u + eu, v), S(u - eu, v)), sub3(S(u, v + ev), S(u, v - ev))))
 
 /**
- * spec: from deriveSpec. detail 1 is for close-ups, 0.5 for Roblox and traffic.
+ * spec: from deriveSpec. detail 1 is for close-ups, 0.5 for traffic.
  * Returns { meshes, wheels }: body meshes, and one wheel to be placed four times.
  */
 export function carModel(spec, { detail = 1 } = {}) {

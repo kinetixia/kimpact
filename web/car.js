@@ -1,4 +1,4 @@
-// The JavaScript twin of kit/Car.luau. The physics engine of your game moves one solid box. This
+// A whole car. The physics engine of your game moves one solid box. This
 // module works out every force on it in small steps of its own, so a car drives the same at any
 // frame rate. Metres, kilograms, seconds, newtons. x right, y up, z back, as in three.js.
 import { V, add, sub, mul, dot, cross, len, unit, clamp, turn } from './vec.js'

@@ -1,5 +1,15 @@
 # Changes
 
+## 0.2.0
+
+- New name: kimpact, formerly crashsmith. The class is now `Kimpact`, the folder `.kimpact/`.
+- Physics of things: weight, friction, bounce and strength by material, glass, wood and stone that break into real pieces.
+- Water with lift and drag, cars that fill up and sink, people who swim, wind, blasts.
+- Things hurt people, and cars plough through them.
+- Models of crates, barrels, glass, bricks and all their pieces, sounds of every material.
+- Command `things`.
+- Roblox is no longer supported. Version 0.1.0 was the last one with it.
+
 ## 0.1.0
 
 - Car physics: tyres, suspension, engine, gearbox, ABS and stability control, checked against a road test.

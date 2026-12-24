@@ -1,12 +1,12 @@
 {
-  "name": "crashsmith",
-  "version": "0.1.0",
-  "description": "Realistic physics of cars and the human body for browser games, ordinary games and Roblox.",
+  "name": "kimpact",
+  "version": "0.2.0",
+  "description": "Realistic physics of a whole game: cars, people and things.",
   "private": true,
   "license": "MIT",
   "author": "Kinetixia <kinetixia@proton.me>",
   "type": "module",
-  "bin": { "crashsmith": "dist/crashsmith.mjs" },
+  "bin": { "kimpact": "dist/kimpact.mjs" },
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node src/build.mjs",
