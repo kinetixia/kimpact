@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/banner-still.webp">
+  <img alt="A yellow car bursts through the letter k of the word kimpact, what stays is impact" src="docs/images/banner.webp">
+</picture>
+
 # kimpact
 
 Physics for a whole game. Cars crumple, people have weight in their bodies, and things break, float and fly by what they are made of.
@@ -17,7 +22,7 @@ Then ask Claude Code, for example "add a drivable car to my three.js game", "mak
 
 ## Compared with a real car
 
-The hatchback follows a road test of a VW Golf 8 with 150 hp ([Auto Świat](https://www.auto-swiat.pl/testy/testy-nowych-samochodow/nowy-volkswagen-golf-15-etsi-dsg-kompakt-cyfrowej-ery-test/lhkt4d1)).
+The hatchback follows a road test of a VW Golf 8 with 150 hp.
 
 | | kimpact | real |
 | --- | --- | --- |
@@ -28,6 +33,8 @@ The hatchback follows a road test of a VW Golf 8 with 150 hp ([Auto Świat](http
 | Braking from 100 km/h | 34.7 m | 34.7 m |
 
 Grip, engine and drag were tuned to this test. The sedan, the van and the tiny rear-engined car use typical numbers for their class and were not compared with a test.
+
+[The road test in Auto Świat](https://www.auto-swiat.pl/testy/testy-nowych-samochodow/nowy-volkswagen-golf-15-etsi-dsg-kompakt-cyfrowej-ery-test/lhkt4d1)
 
 ## What a crash does
 
@@ -79,7 +86,7 @@ Glass cracks from the point of the hit, wood splits along the grain, crates come
 node dist/kimpact.mjs install src --for web
 ```
 
-This copies plain JavaScript modules into your game. They work with [Rapier](https://rapier.rs) for the physics and [three.js](https://threejs.org) for the looks, which stay your own packages.
+This copies plain JavaScript modules into your game. They work with Rapier for the physics and three.js for the looks, which stay your own packages.
 
 ```js
 const physics = new Kimpact(R, world, { on: (name, event) => {} })
@@ -89,6 +96,8 @@ physics.step(1 / 60); world.step()
 ```
 
 Try the street with four cars, pedestrians and a yard full of things: `npm install`, `npm run demo`, then open `demo/index.html`.
+
+[Rapier](https://rapier.rs) · [three.js](https://threejs.org)
 
 ## In Godot and Unity
 
@@ -112,7 +121,7 @@ kimpact.Blast(place, 2);
 ```
 
 - **Godot 4, .NET edition.** Tested in 4.6 with Jolt and with the older Godot physics. From GDScript use `SpawnCar`, `DriveCar`, `SpawnThing` and the signals.
-- **Unity.** The code compiles against Unity 2021.3. It has not been run in Unity yet. Import the models with [glTFast](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@latest).
+- **Unity.** The code compiles against Unity 2021.3. It has not been run in Unity yet. Import the models with glTFast.
 - **Unreal and others.** Models only, no physics.
 
 | The same scene | Browser | Godot |
