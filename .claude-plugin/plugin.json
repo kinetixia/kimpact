@@ -1,7 +1,7 @@
 {
   "name": "kimpact",
   "displayName": "kimpact",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Realistic physics of a whole game: cars that crumple, people who fall and get hurt, things with true weight that break, float and fly. For browser games, Godot and Unity, with models.",
   "author": { "name": "Kinetixia", "email": "kinetixia@proton.me" },
   "repository": "https://github.com/kinetixia/kimpact",

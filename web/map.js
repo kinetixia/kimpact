@@ -84,7 +84,8 @@ export function addCity(physics, city, { solids = true, cars: park = true, props
       if (city.weather) physics.water = 0.8 * (city.weather.wet ?? 0)
       const moved = []
       for (const [p, l] of loose) {
-        if (l.body.isSleeping() ? !moving.delete(p) : !moving.add(p)) continue
+        // Far from the player a thing is switched off. Rapier does not call that sleeping.
+        if (l.body.isSleeping() || !l.body.isEnabled() ? !moving.delete(p) : !moving.add(p)) continue
         const w = l.thing?.shown, at = w?.position ?? l.body.translation(), q = w?.rotation ?? l.body.rotation(), base = sub(at, turn(axes(q), l.off))
         p.object.position.set(base.x, base.y, base.z); p.object.quaternion.set(q.x, q.y, q.z, q.w); moved.push(p)
       }

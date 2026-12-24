@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.4
+
+- A city map no longer places all its props again in every frame while some of them are far from the player.
+
 ## 0.4.3
 
 - Benches, bins and tables of a map settle silently after loading. Before, each of them sent a `knock`.
