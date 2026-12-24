@@ -86,14 +86,31 @@ Glass cracks from the point of the hit, wood splits along the grain, crates come
 node dist/kimpact.mjs install src --for web
 ```
 
-This copies plain JavaScript modules into your game. They work with Rapier for the physics and three.js for the looks, which stay your own packages.
+This copies plain JavaScript modules into your game. They work with Rapier for the physics and three.js for the looks, which stay your own packages. No build step is needed.
 
 ```js
-const physics = new Kimpact(R, world, { on: (name, event) => {} })
-const car = physics.addCar(cars.Hatchback, { position: { x: 0, y: 0, z: 0 } })
+import { start } from './kimpact/play.js'
+
+const play = await start({ THREE, RAPIER, scene, camera })
+play.map(level)
+const car = play.car('Hatchback', { position: { x: 0, y: 0, z: 0 } })
 car.input.throttle = 1
-physics.step(1 / 60); world.step()
+
+play.update(dt)   // every frame
 ```
+
+- `play.map` makes any three.js object solid. A big map can come and go in sectors, and whatever has no ground yet waits.
+- **Your own models work too.** A car from a `.glb` gets the handling and the dents, a rigged character walks, falls and gets up. Bones named as in Mixamo, Blender, VRM or Unreal are found by themselves.
+- Smoke, sparks, splinters, spray, fire and tyre marks follow from the physics.
+- Movement is even on a 60 Hz and on a 144 Hz screen.
+
+20 moving and 60 parked cars, 60 people and 100 things take 3 to 5 ms per step on one core of a cloud server. It was not measured on phones.
+
+### With a city and its people
+
+A street from cobblecat becomes solid with `play.city(city)`. Lamps and signs break off, bins and benches fall over, and a parked car becomes a real one when you come close. ruckus adds the police, the shops and everybody else.
+
+[cobblecat](https://github.com/kinetixia/cobblecat) · [ruckus](https://github.com/kinetixia/ruckus)
 
 [Rapier](https://rapier.rs) · [three.js](https://threejs.org)
 

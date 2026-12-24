@@ -9,6 +9,7 @@ import { newCar, feelGround, stepCar, setSpeed } from './car.js'
 import { Things } from './things.js'
 import { Mass, Joints, struck, landing, seated, balance, tone, newGait, walk } from './body.js'
 
+const NAMED = { asphalt: 'Asphalt', grass: 'Grass', cobble: 'Cobblestone' }
 const WORLD = 1, CELL = 2, SHELL = 4, PERSON = 8, WALKER = 16, LIGHT = 32
 const groups = (member, filter) => ((member << 16) | filter) >>> 0
 const axes = q => {
@@ -28,10 +29,89 @@ export class Kimpact {
    * on(event, data) hears 'crash', 'hurt', 'topple', 'ejected', 'break', 'knock', 'blast' and 'gone'.
    */
   constructor(R, world, { on = () => {}, water = 0 } = {}) {
-    Object.assign(this, { R, world, on, water })
+    Object.assign(this, { R, world, water, ears: new Set(), before: [], rest: 0, focus: null, reach: 170, holes: new Set(), queue: [] })
+    this.on = on
     this.cars = []; this.people = []; this.info = new Map(); this.owner = new Map(); this.known = 0; this.time = 0
     this.things = new Things(this, { heavy: groups(WORLD, 0xffff), light: groups(LIGHT, 0xffff) })
   }
+  /** Your own listener. `ears` holds more of them, for effects, the map or another module. */
+  set on(f) { this.mine = f }
+  get on() { return this.tell }
+  tell = (name, e) => { this.mine?.(name, e); for (const f of this.ears) f(name, e) }
+
+  /**
+   * Call once per drawn frame instead of step() and world.step(). It takes fixed steps, as many as the
+   * time needs, and smooths what is drawn in between, so a car moves evenly on every screen.
+   * Functions in `before` run ahead of each step and get its length.
+   */
+  advance(dt) {
+    const h = this.world.timestep
+    this.rest = Math.min(this.rest + Math.max(0, dt), h * 5)
+    let moved = false
+    while (this.rest >= h - 1e-9) {
+      if (this.rest < 2 * h - 1e-9) this.#remember()
+      for (const f of this.before) f(h)
+      this.step(h); this.world.step(); this.rest = Math.max(0, this.rest - h); moved = true
+    }
+    this.#smooth(this.rest / h, moved)
+  }
+  /** Where to draw a car, a thing or a standing person now: { position, rotation }. */
+  where(x) { const b = x.body ?? x.walker; return x.shown ?? { position: b.translation(), rotation: b.rotation() } }
+  *#moving() {
+    for (const c of this.cars) if (!c.away) yield [c, c.body]
+    for (const p of this.people) if (!p.away) { if (p.down) for (const l of Object.values(p.down.parts)) yield [l, l.body]; else yield [p, p.walker] }
+    for (const t of this.things.list.values()) if (!t.fixed && (!t.body.isSleeping() || t.shown)) yield [t, t.body]
+  }
+  #remember() { for (const [x, b] of this.#moving()) { x.last = { position: b.translation(), rotation: b.rotation() }; x.next = null } }
+  #smooth(k, moved) {
+    for (const [x, b] of this.#moving()) {
+      if (moved || !x.next) x.next = { position: b.translation(), rotation: b.rotation() }
+      const a = x.last ?? x.next, c = x.next, p = a.position, q = c.position, r = a.rotation, s = c.rotation
+      // Whatever was put somewhere else jumps there.
+      if (a === c || b.isSleeping() || Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + Math.abs(p.z - q.z) > 4) { x.shown = c; if (b.isSleeping() && x.kind === 'thing') x.shown = x.last = null; continue }
+      const w = r.x * s.x + r.y * s.y + r.z * s.z + r.w * s.w < 0 ? -1 : 1, t = { x: r.x + (s.x * w - r.x) * k, y: r.y + (s.y * w - r.y) * k, z: r.z + (s.z * w - r.z) * k, w: r.w + (s.w * w - r.w) * k }, l = Math.hypot(t.x, t.y, t.z, t.w)
+      x.shown = { position: V(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k), rotation: { x: t.x / l, y: t.y / l, z: t.z / l, w: t.w / l } }
+    }
+  }
+  /** Far from `focus` everything stands still and costs nothing, so the map there may be missing too. */
+  #range() {
+    const f = this.focus, far = (x, p) => {
+      for (const { min, max } of this.holes) if (p.x > min.x && p.x < max.x && p.z > min.z && p.z < max.z) return true
+      if (!f) return false
+      const d = Math.hypot(p.x - f.x, p.z - f.z); return d > this.reach * (x.away ? 1 : 1.08) }
+    const set = (x, body, on) => { if (!!x.away === !on) return; x.away = !on; body.setEnabled(on); x.last = x.next = x.shown = null }
+    for (const c of this.cars) set(c, c.body, !far(c, c.body.translation()))
+    for (const p of this.people) if (p.down) for (const l of Object.values(p.down.parts)) set(l, l.body, !far(p, p.down.parts.LowerTorso.body.translation()))
+    for (const p of this.people) if (p.seat) continue; else if (p.down) p.away = p.down.parts.LowerTorso.away; else set(p, p.walker, !far(p, p.walker.translation()))
+    for (const t of this.things.list.values()) if (!t.fixed && !t.body.isSleeping() || t.away) set(t, t.body, !far(t, t.body.translation()))
+    this.ranged = !!f || this.holes.size > 0
+  }
+
+  /** Part of the map has no ground yet, or no longer: whatever is in this box { min: { x, z }, max: { x, z } } waits. */
+  pause(box) { this.holes.add(box); this.#range() }
+  resume(box) { this.holes.delete(box); this.#range() }
+  /**
+   * Solid ground and walls from a list of boxes { surface, tag, box: [w, h, d], position, rotation }, as cobblecat
+   * writes them. each: how many per step, so that a new sector of the map does not cost a frame.
+   */
+  addGround(solids, { each = Infinity, done } = {}) {
+    const g = { colliders: [], left: [...solids], each, done, ready: false }
+    this.queue.push(g); this.#lay(g)
+    return g
+  }
+  removeGround(g) { this.queue = this.queue.filter(q => q !== g); g.left = []; for (const c of g.colliders.splice(0)) this.forget(c) }
+  /** Takes a collider of the map away. */
+  forget(c) { if (this.world.getCollider(c.handle) !== c) return; this.info.delete(c.handle); this.world.removeCollider(c, false) }
+  #lay(g) {
+    const { R, world } = this
+    for (const s of g.left.splice(0, g.each)) {
+      const [x, y, z] = s.position, [a, b, c, w] = s.rotation ?? [0, 0, 0, 1], [i, j, k] = s.box
+      g.colliders.push(this.describe(world.createCollider(R.ColliderDesc.cuboid(i / 2, j / 2, k / 2).setTranslation(x, y, z).setRotation({ x: a, y: b, z: c, w })), { surface: NAMED[s.surface] ?? s.surface, tag: s.tag }))
+    }
+    if (g.left.length) return
+    this.queue = this.queue.filter(q => q !== g); g.ready = true; g.done?.(g)
+  }
+
   /**
    * Describe a collider of the map. surface: a material name such as 'Asphalt'. strength: newtons
    * until a post gives way, then it becomes a loose body with `mass` kilograms.
@@ -87,15 +167,30 @@ export class Kimpact {
     hull.length = 0
     both(waist - 0.02, cowl, w * 0.92); both(roof, cowl + (roof - waist) * 1.5, w * 0.72); both(roof, k.tail - 0.55, w * 0.72); both(waist - 0.02, k.tail - 0.1, w * 0.92)
     const upper = world.createCollider(R.ColliderDesc.convexHull(new Float32Array(hull)).setDensity(0).setFriction(0.3).setRestitution(0).setCollisionGroups(groups(SHELL, PERSON | LIGHT)), body)
-    const car = { kind: 'car', card, spec, state, body, cell, shell: [lower, upper], input: { throttle: 0, brake: 0, steer: 0, handbrake: driver ? 0 : 1 }, quiet: 0, hurt: new Set(), jolt: 0 }
+    const car = { kind: 'car', card, spec, state, body, cell, shell: [lower, upper], input: { throttle: 0, brake: 0, steer: 0, handbrake: driver ? 0 : 1 }, quiet: 0, hurt: new Set(), jolt: 0, away: false }
     if (driver) state.occupants.driver = newOccupant({ belted, airbag: card.airbag !== false, door: -1 })
     for (const x of [cell, lower, upper]) this.owner.set(x.handle, car)
     if (speed) setSpeed(state, speed)
+    car.now = this.frame(car)
     this.cars.push(car)
     return car
   }
   /** Where the car is: centre of mass, speeds and axes. */
   frame(car) { const { body } = car; return { p: body.translation(), v: body.linvel(), w: body.angvel(), ...axes(body.rotation()) } }
+  /** Is anything solid inside the box that these rays run through? One question instead of ten rays. */
+  #empty(car, b, q, a, far) {
+    const lo = V(Infinity, Infinity, Infinity), hi = V(-Infinity, -Infinity, -Infinity)
+    for (const c of q.columns) {
+      const o = turn(b, c.at)
+      for (const k of ['x', 'y', 'z']) { const s = b.p[k] + o[k], e = s + a[k] * far; lo[k] = Math.min(lo[k], s, e); hi[k] = Math.max(hi[k], s, e) }
+    }
+    let empty = true
+    this.world.collidersWithAabbIntersectingAabb(mul(add(lo, hi), 0.5), add(mul(sub(hi, lo), 0.5), V(0.02, 0.02, 0.02)), c => {
+      if (c.handle === car.cell.handle || c.handle === car.shell[0].handle || c.handle === car.shell[1].handle || !((c.collisionGroups() >>> 16) & (WORLD | CELL))) return true
+      return (empty = false)
+    })
+    return empty
+  }
 
   #cast(from, dir, far, own, mask) {
     const { R, world } = this
@@ -103,19 +198,23 @@ export class Kimpact {
     return h && { t: h.timeOfImpact, normal: h.normal, collider: h.collider }
   }
   #ground(car, b) {
+    // One ray per wheel is enough for traffic in the distance.
+    const f = this.focus, coarse = !!f && Math.hypot(b.p.x - f.x, b.p.z - f.z) > 70
     return feelGround(car.state, b, (from, down) => {
       const far = len(down), h = this.#cast(from, mul(down, 1 / far), far, car.body, WORLD | CELL)
       if (!h || h.t <= 0) return null
       const other = h.collider.parent()
       return { t: h.t, normal: h.normal, surface: this.info.get(h.collider.handle)?.surface ?? surface('Metal'), velocity: other?.isDynamic() ? other.velocityAtPoint(add(from, mul(down, h.t / far))) : undefined }
-    })
+    }, coarse)
   }
   #zones(car, b, dt, bodies) {
     const hits = []
+    const near = this.cars.some(o => o !== car && len(sub(o.now.p, b.p)) < 9)
     car.state.crush.zones.forEach((q, i) => {
-      const a = turn(b, q.axis), into = dot(b.v, a), near = this.cars.some(o => o !== car && len(sub(o.body.translation(), b.p)) < 9)
+      const a = turn(b, q.axis), into = dot(b.v, a)
       if (into < 0.4 && !near) return
       const far = q.depth + len(b.v) * dt * 1.5 + 0.05 + (near ? 1.2 : 0)
+      if (this.#empty(car, b, q, a, far)) return
       q.columns.forEach((c, j) => {
         const from = add(b.p, turn(b, c.at)), h = this.#cast(from, a, far, car.body, WORLD | CELL)
         // Ramps and kerbs belong to the wheels.
@@ -152,25 +251,29 @@ export class Kimpact {
   step(dt) {
     const { world } = this
     this.time += dt
+    for (const g of [...this.queue]) this.#lay(g)
     this.#adopt()
+    if ((this.focus || this.ranged) && !((this.turn = (this.turn ?? 0) + 1) % 12)) this.#range()
     this.things.step(dt)
-    // Decide once per frame who leads in each pair.
-    for (const car of this.cars) car.leads = null
-    for (const a of this.cars) for (const c of this.cars) {
-      if (a === c) continue
-      const gap = sub(c.body.translation(), a.body.translation()), d = len(gap)
-      if (d < 9 && dot(a.body.linvel(), gap) / d > dot(c.body.linvel(), mul(gap, -1)) / d + (this.cars.indexOf(a) > this.cars.indexOf(c) ? 1e-6 : 0)) a.leads = c
+    // Ask Rapier once where every car is, then decide who leads in each pair.
+    const cars = this.ranged ? this.cars.filter(c => !c.away) : this.cars
+    for (const car of cars) { car.now = this.frame(car); car.leads = null }
+    for (let i = 0; i < cars.length; i++) for (let j = 0; j < cars.length; j++) {
+      const a = cars[i].now, c = cars[j].now, x = c.p.x - a.p.x, z = c.p.z - a.p.z
+      if (i === j || x * x + z * z > 81) continue
+      const gap = sub(c.p, a.p), d = len(gap)
+      if (d < 9 && dot(a.v, gap) / d > dot(c.v, mul(gap, -1)) / d + (i > j ? 1e-6 : 0)) cars[i].leads = cars[j]
     }
-    for (const car of this.cars) this.#drive(car, dt)
-    for (const p of this.people) this.#live(p, dt)
+    for (const car of cars) this.#drive(car, dt)
+    for (const p of this.people) if (!p.away) this.#live(p, dt)
   }
   #drive(car, dt) {
-    const b = this.frame(car), s = car.state, bodies = new Map()
+    const b = car.now, s = car.state, bodies = new Map()
     s.water = this.water
     const idle = !s.occupants.driver && len(b.v) < 0.05 && len(b.w) < 0.05 && !s.outside
     car.quiet = idle ? car.quiet + dt : 0
     // A parked car costs nothing until something comes near.
-    const near = () => this.cars.some(o => o !== car && !(o.quiet > 1) && len(sub(o.body.translation(), b.p)) < 8 + len(o.body.linvel()) * 0.4) || this.people.some(p => p.down && len(sub(p.down.parts.LowerTorso.body.translation(), b.p)) < 4)
+    const near = () => this.cars.some(o => o !== car && !(o.quiet > 1) && len(sub(o.now.p, b.p)) < 8 + len(o.now.v) * 0.4) || this.people.some(p => p.down && len(sub(p.down.parts.LowerTorso.body.translation(), b.p)) < 4)
     if (car.quiet > 1.5 && !near() && !this.things.at(b.p, 1.2)) { if (!car.body.isSleeping()) car.body.sleep(); return }
     this.things.car(car, b, dt)
     const ground = this.#ground(car, b), hits = this.#zones(car, b, dt, bodies), before = s.crush.worst
@@ -189,7 +292,7 @@ export class Kimpact {
         if ((o.impulse || o.broken) && this.things.hit(o.thing, { at, mass: car.spec.mass, velocity: v })) continue
         if (o.thing.fixed) continue
       }
-      if (o.broken && !o.parent) this.#topple(o, at, car)
+      if (o.broken && !o.parent) { const v = b.v; this.topple(o.collider, { at, push: mul(v, 0.6) }) }
       if (!o.impulse) continue
       if (o.car) {
         const other = o.car, f = mul(o.impulse, 1 / dt), was = other.state.outside, ob = this.frame(other), arm = sub(at, ob.p)
@@ -206,19 +309,20 @@ export class Kimpact {
       else if (o.headG > 25 && o.awake <= 0) { this.on('hurt', { car, seat, harm: seated(o), hic: o.hic, chest: o.chestG }); Object.assign(o, { hic: 0, headG: 0, chestG: 0 }) }
     }
   }
-  #topple(o, at, car) {
-    const info = this.info.get(o.collider.handle)
+  /** A post, a lamp or a sign of the map breaks off. push: how fast it is thrown, in m/s, at the point `at`. */
+  topple(old, { at = old.translation(), push = V() } = {}) {
+    const info = this.info.get(old.handle)
     if (!info || info.down) return
     info.down = true
-    const { R, world } = this, old = o.collider, p = old.translation(), q = old.rotation(), mass = info.mass ?? 90
+    const { R, world } = this, p = old.translation(), q = old.rotation(), mass = info.mass ?? 90
     const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y, p.z).setRotation(q).setCcdEnabled(true))
     const desc = new R.ColliderDesc(old.shape).setMass(mass).setFriction(0.6).setCollisionGroups(groups(WORLD, 0xffff))
     const fresh = world.createCollider(desc, body)
+    const was = old.handle
+    this.info.delete(was); world.removeCollider(old, false)
     this.info.set(fresh.handle, { ...info, strength: undefined })
-    world.removeCollider(old, false)
-    const v = car.body.linvel()
-    body.applyImpulseAtPoint(mul(v, mass * 0.6), at, true)
-    this.on('topple', { body, collider: fresh, info, old: old.handle })
+    body.applyImpulseAtPoint(mul(push, mass), at, true)
+    this.on('topple', { body, collider: fresh, info, old: was })
   }
 
   /** A person who walks, staggers, falls and gets hurt. */
@@ -237,7 +341,9 @@ export class Kimpact {
     const at = p.walker.translation(), v = p.walker.linvel(), foot = this.#cast(at, V(0, -1), p.height / 2 + 0.12, p.walker, WORLD | CELL | LIGHT)
     // A car about to hit: become a body now, so that the blow meets limbs and not a post.
     for (const car of this.cars) {
-      const b = this.frame(car), k = car.spec.crush, rel = sub(at, b.p), l = V(dot(rel, b.x), dot(rel, b.y), dot(rel, b.z))
+      const b = car.now, k = car.spec.crush, rel = sub(at, b.p)
+      if (rel.x * rel.x + rel.z * rel.z > 100) continue
+      const l = V(dot(rel, b.x), dot(rel, b.y), dot(rel, b.z))
       const closing = sub(b.v, v), lv = V(dot(closing, b.x), 0, dot(closing, b.z)), ahead = V(l.x - lv.x * dt * 2, l.y, l.z - lv.z * dt * 2)
       const inside = q => Math.abs(q.x) < k.width / 2 + 0.24 && q.z > -k.nose - 0.24 && q.z < k.tail + 0.24 && Math.abs(q.y) < 1.8
       if (!inside(ahead) && !inside(l)) continue

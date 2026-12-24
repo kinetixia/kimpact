@@ -13,46 +13,61 @@ First find out where the game runs: a browser game (`package.json` with three.js
 
 1. `install <source folder> --for web` writes the modules to `kimpact/`.
 2. The game needs its own `@dimforge/rapier3d-compat`, and `three` for the models. Install them if missing.
-3. Connect them:
+3. Connect them. In a three.js game one object does it all:
 
 ```js
 import * as THREE from 'three'
-import R from '@dimforge/rapier3d-compat'
-import { Kimpact } from './kimpact/rapier.js'
-import { Look, PersonView } from './kimpact/three.js'
-import { cars } from './kimpact/index.js'
+import RAPIER from '@dimforge/rapier3d-compat'
+import { start } from './kimpact/play.js'
 
-await R.init()
-const world = new R.World({ x: 0, y: -9.81, z: 0 })
-world.timestep = 1 / 60
-const physics = new Kimpact(R, world, { on: (name, e) => {} })   // crash, hurt, topple, ejected, break, knock, blast, gone
-physics.describe(groundCollider, { surface: 'Asphalt' })
-physics.describe(lampCollider, { surface: 'Metal', strength: 60e3, mass: 95 })   // breaks off
+const play = await start({ THREE, RAPIER, scene, camera, on: (name, e) => {} })   // crash, hurt, topple, ejected, break, knock, blast, gone
+play.map(level, { surface: mesh => mesh.name.includes('road') ? 'Asphalt' : 'Concrete' })
+const car = play.car('Hatchback', { position: { x: 0, y: 0, z: 0 }, angle: 0, color: '#8e1b1d' })
+const me = play.person({ position: { x: 3, y: 0, z: -9 }, top: '#334' })
+play.thing({ material: 'Wood', size: 0.6, fill: 0.11, position: { x: 2, y: 0.3, z: -6 } })   // a crate
+play.follow = me                       // who the player is, so that far away things rest
 
-const look = new Look(THREE), car = physics.addCar(cars.Hatchback, { position: { x: 0, y: 0, z: 0 }, angle: 0 })
-const view = look.car(car.spec, { color: '#8e1b1d', detail: 0.55 })
-scene.add(view.group)
-const person = physics.addPerson({ position: { x: 3, y: 0, z: -9 } }), body = new PersonView(look, { height: 1.76, top: '#334' })
-scene.add(body.group)
-
-physics.addThing({ material: 'Wood', size: 0.6, fill: 0.11, position: { x: 2, y: 0.3, z: -6 } })          // a crate
-const goods = look.things(scene, physics)   // draws all things and their pieces
-
-// a fixed step of 1/60 s, as often as needed
-car.input.throttle = 1          // throttle, brake, handbrake 0..1, steer -1..1 (right is positive)
-person.want = { x: 1.4, y: 0, z: 0 }   // walking speed in m/s
-physics.step(1 / 60); world.step()
-// every drawn frame
-view.update(car.state, car.body.translation(), car.body.rotation(), car.input)
-body.update(person, dt)
-goods.update()
+car.input.throttle = 1                 // throttle, brake, handbrake 0..1, steer -1..1 (right is positive), lights
+me.want = { x: 1.4, y: 0, z: 0 }       // walking speed in m/s
+play.enter(me, car); play.leave(me)    // get in and out
+// every frame, before renderer.render
+play.update(dt)
 ```
 
-- Metres, kilograms, seconds, y up. A car looks along -z. `position` is the point on the ground under it.
-- Call `physics.step` before `world.step`, always with the same fixed step. Never step with the raw frame time.
-- Colliders that were not described count as asphalt.
-- For good looks use `look.sky(renderer)`: `scene.background = sky.background`, `scene.environment = sky.texture`. Without an environment the paint looks flat.
-- `view.from(distance)` and `body.from(distance)` hide details far away. `detail` 0.35 to 0.6 is enough for traffic.
+- Metres, kilograms, seconds, y up. A car looks along -z. `position` is the point on the ground under it. If the game uses other units, scale its map, not the physics.
+- Move the player with `want`, a car with `input`. Never set the position of a mesh or body by hand each frame. To put something elsewhere use `body.setTranslation`.
+- Draw or follow with a camera from `play.physics.where(car)`, which is smoothed: `{ position, rotation }`.
+- Build the first person of each `build`/`long`/`seed` and the first car of each kind while the game loads. That takes up to a second, every further one about a millisecond.
+- `play.night = true` turns on lamps, and two spot lights for the closest cars. `effects: false` leaves out smoke and sparks. `play.effects.light` (0 to 1) darkens smoke at night.
+- For good looks the scene needs an environment. Without a map that brings its own: `const sky = play.look.sky(renderer)`, then `scene.background = sky.background`, `scene.environment = sky.texture`.
+- `play.remove(x)` for cars, people and things.
+- The effects use a `ShaderMaterial`, so they need `WebGLRenderer`. With `WebGPURenderer` pass `effects: false`.
+
+### Models of the game itself
+
+Use them when the game already has cars or characters:
+
+```js
+play.car('Sedan', { model: gltf.scene, front: '+z' })                 // where its nose points: '+z', '-z', '+x', '-x'
+play.person({ model: SkeletonUtils.clone(gltf.scene), animate: ({ speed, dt }) => {} })
+```
+
+- Take the built-in card closest in size and weight, or write one. The model is scaled to its length.
+- Wheels are found by names such as wheel, tire, koło, or given with `wheels: ['FL', 'FR', 'RL', 'RR']`. They must be four separate meshes, `car.view.wheelsTurn` says whether that worked. A body with few triangles dents roughly.
+- Characters need a humanoid skeleton. An error names the bones that were not found, then pass `bones: { Head: 'name' }`. With `animate` the game plays its own clips and kimpact takes over for falling, lying and getting up. Without it kimpact also walks.
+- Look at a screenshot: wheels in the arches, nose in front, feet on the ground.
+
+### Maps, cities, endless worlds
+
+- `play.map(object)` makes every mesh solid and returns `{ remove() }`. Without `surface` the names of meshes and materials are read. Leave out leaves, decals and water with `skip` or `userData.solid = false`. Use simple meshes for collision if the game has them.
+- cobblecat: `play.city(await loadCity(...))`. Lamps, signs and bollards break off, bins and benches are loose, parked cars become real when somebody is near. Grip follows `city.weather.wet`.
+- With ruckus in the game let it handle the town's cars: `play.city(city, { cars: false })`, and give it `play.physics`.
+- Sectors: `physics.addGround(boxes, { each: 80, done })`, `physics.removeGround(handle)`. Before the ground of an area goes, `physics.pause({ min: { x, z }, max: { x, z } })`, after it is back `resume` with the same object. Beyond `physics.reach` (170 m) from the player everything rests by itself, so load collision a little further than that.
+
+### Without three.js, or by parts
+
+`new Kimpact(RAPIER, world, { on })` from `rapier.js` is the physics alone, `physics.advance(dt)` steps it and the world. Do not call `world.step()` as well. Functions in `physics.before` run ahead of each step, `physics.ears` holds more listeners. `physics.describe(collider, { surface: 'Metal', strength: 60e3, mass: 95 })` makes a post that breaks off. `Look`, `PersonView`, `Effects`, `addScene`, `addCity`, `OwnCarView` can be used one by one.
+
 - `sound.js` has `CarSound`: engine and crash sounds made in Web Audio, start it after the first click.
 - Another JavaScript physics engine: use `newCar`, `feelGround` and `stepCar` from `index.js`. They need a ray cast and give back forces and the new motion.
 
@@ -70,8 +85,9 @@ physics.blast({ x: 0, y: 0.5, z: 0 }, 2)                                        
 - `fill` is how much of the thing is solid. A crate has about 0.11, a steel barrel 0.0095, a football 0.066. Below 0.6 it breaks into boards or walls, not lumps.
 - `shape`: box, ball, cylinder (standing). `rotation` is a quaternion. `color` tints it, `breaks: false` keeps it whole, `hidden: true` when the game draws it itself.
 - Pieces are limited: `physics.things.most = 240`. The oldest go first. Lower it for phones.
+- In a game with `play.js` use `play.thing(...)`, everything else is on `play.physics`.
 - The `break` event gives `{ thing, pieces, at, joules }`. Use it for sound (`CarSound.hit`, `.blast`), dust and score.
-- A blast only computes physics. Fire, smoke and light are up to the game.
+- `play.js` shows fire, smoke and light of a blast. With `rapier.js` alone they are up to the game, or use `new Effects(THREE, scene, physics)`.
 - Cars float for about a minute and then sink. People swim by themselves in deep water.
 
 ## Godot and Unity

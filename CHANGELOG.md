@@ -1,5 +1,17 @@
 # Changes
 
+## 0.4.0
+
+- One object for a three.js game: `start()` in `play.js` keeps the steps, draws, makes maps solid and shows effects.
+- `physics.advance(dt)` takes fixed steps and smooths the movement between them. `physics.where(car)` says where to draw.
+- Your own models: cars from a `.glb` with turning wheels and dents, rigged characters that walk, fall and get up.
+- Maps: `addScene` for any three.js object, `addCity` for cobblecat with lamps that break off, loose bins and benches and parked cars that become real.
+- Big worlds: `addGround` and `removeGround` for sectors, `pause` and `resume` for places without ground, `focus` and `reach` for everything far away.
+- Smoke, dust, sparks, splinters, steam, spray, fire and tyre marks.
+- Traffic costs less than half: 20 moving and 60 parked cars with 60 people went from about 10 to under 5 ms per step on the same machine.
+- A car in the distance is drawn with 9 meshes instead of 47. People of the same build share their shape, whatever they wear.
+- Blasts break off lamps and signs.
+
 ## 0.3.0
 
 - The whole physics in C# for Godot 4 (.NET) and Unity: cars, crashes, people, things, water, wind and blasts, with their looks. `install --for godot` and `--for unity`.

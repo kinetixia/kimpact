@@ -142,8 +142,9 @@ export class ThingViews {
         const whole = t.size0 ?? t.size
         o = new this.T.Mesh(this.geometry(t), this.material(t.material, t.color, Math.max(whole.x, whole.y, whole.z) > 0.6)); o.castShadow = KIND[t.material] !== 'glass'; o.receiveShadow = true
         scene.add(o); shown.set(t, o)
-      } else if (t.fixed || t.body.isSleeping()) continue
-      const p = t.body.translation(), q = t.body.rotation()
+      } else if (t.fixed || (t.body.isSleeping() && o.userData.still)) continue
+      o.userData.still = t.body.isSleeping()
+      const p = t.shown?.position ?? t.body.translation(), q = t.shown?.rotation ?? t.body.rotation()
       o.position.set(p.x, p.y, p.z); o.quaternion.set(q.x, q.y, q.z, q.w)
     }
     for (const [t, o] of shown) if (!physics.things.list.has(t.collider.handle) || physics.things.list.get(t.collider.handle) !== t) { scene.remove(o); if (t.piece) o.geometry.dispose(); shown.delete(t) }

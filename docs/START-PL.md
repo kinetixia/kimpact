@@ -12,7 +12,11 @@ Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeg
 
 ## Gra w przeglądarce
 
-`install src --for web` kopiuje moduły do gry. Potrzebują pakietów `@dimforge/rapier3d-compat` i `three`.
+`install src --for web` kopiuje moduły do gry. Potrzebują pakietów `@dimforge/rapier3d-compat` i `three`. Całość podłącza się jednym obiektem z `kimpact/play.js`:
+
+- `play.map(obiekt)` robi z dowolnej sceny three.js twardą mapę, `play.city(city)` robi to z mapą z cobblecat. Latarnie da się ściąć, a zaparkowane auto staje się prawdziwe, gdy podejdziesz.
+- `play.car(...)` i `play.person(...)` przyjmują też Twoje własne modele z plików `.glb`. Auto się gnie, a postać z kośćmi chodzi, przewraca się i wstaje.
+- `play.update(dt)` co klatkę. Dym, iskry, odłamki, ogień i ślady opon pojawiają się same.
 
 ## Przedmioty
 

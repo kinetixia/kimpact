@@ -247,7 +247,7 @@ export function loose(down, height) {
   const out = {}
   for (const [name, up, x, y] of BONES) {
     const part = down.parts[name], j = V(x * height, y * height)
-    if (part) { const p = part.body.translation(), q = part.body.rotation(); out[name] = { p: add(V(p.x, p.y, p.z), qr(q, sub(j, part.rest))), q: { x: q.x, y: q.y, z: q.z, w: q.w } } }
+    if (part) { const p = part.shown?.position ?? part.body.translation(), q = part.shown?.rotation ?? part.body.rotation(); out[name] = { p: add(V(p.x, p.y, p.z), qr(q, sub(j, part.rest))), q: { x: q.x, y: q.y, z: q.z, w: q.w } } }
     else { const b = BONES[boneIndex[up]], o = out[up]; out[name] = { p: add(o.p, qr(o.q, sub(j, V(b[2] * height, b[3] * height)))), q: name.endsWith('Foot') ? qm(o.q, quat(X1, -0.45)) : o.q } }
   }
   return out

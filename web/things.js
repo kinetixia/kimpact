@@ -68,7 +68,7 @@ export class Things {
   /** Runs before every world.step(). */
   step(dt) {
     const loose = []
-    for (const t of this.list.values()) if (!t.fixed && !t.body.isSleeping()) loose.push(t)
+    for (const t of this.list.values()) if (!t.fixed && !t.away && !t.body.isSleeping()) loose.push(t)
     const limbs = []
     for (const p of this.cs.people) if (p.down) for (const [name, l] of Object.entries(p.down.parts)) { l.collider ??= l.body.collider(0); limbs.push(Object.assign(l, { person: p, name })) }
     this.#blows(loose, limbs, dt)
@@ -198,6 +198,14 @@ export class Things {
       cs.injure(p, harm, { blast: kg })
     }
     for (const [c, e] of cars) { const k = c.spec.crush, J = e.impulse * facing('box', V(k.width, k.height, k.nose + k.tail), axes(c.body.rotation()), e.dir); c.quiet = 0; c.body.applyImpulseAtPoint(mul(e.dir, J), add(c.body.translation(), V(0, -0.15)), true) }
+    // Lamps and signs of the map bend and break off too.
+    for (const [handle, i] of [...cs.info]) {
+      if (!i.strength || i.thing || i.down) continue
+      const c = cs.world.getCollider(handle), e = c && meet(c.translation(), null)
+      if (!e) continue
+      const h = i.size ?? V(0.2, 4, 0.2), area = facing('box', h, axes(c.rotation()), e.dir)
+      if (e.pressure * area > i.strength) cs.topple(c, { push: mul(e.dir, Math.min(25, (e.impulse * area) / (i.mass ?? 90))) })
+    }
     cs.on('blast', { at, kg })
   }
 }

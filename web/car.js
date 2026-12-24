@@ -6,7 +6,7 @@ import { newTire, stepTire, surface, wetness } from './tire.js'
 import { newCrush, stepCrush, depth } from './crush.js'
 import { stepOccupant } from './occupant.js'
 
-const G = 9.81, STEP = 1 / 480, RPM = 9.5493, RAYS = [0, 0.6, -0.6]
+const G = 9.81, STEP = 1 / 480, RPM = 9.5493, RAYS = [0, 0.6, -0.6], ONE = [0]
 const sign = Math.sign
 
 export function newCar(spec) {
@@ -29,12 +29,12 @@ export function setSpeed(s, speed) {
 }
 
 /** Three rays per wheel. cast(origin, vector) returns { t, normal, surface, velocity } or null. */
-export function feelGround(s, b, cast) {
+export function feelGround(s, b, cast, coarse = false) {
   return s.wheels.map(w => {
     const axle = w.front ? s.spec.axles.front : s.spec.axles.rear, r = s.spec.tire.radius, top = add(b.p, turn(b, w.mount))
     const down = mul(b.y, -(axle.longest + r + 0.15 + Math.max(0, -dot(b.v, b.y)) / 30))
     let best = Infinity, hit = null
-    for (const part of RAYS) {
+    for (const part of coarse ? ONE : RAYS) {
       const ahead = part * r, h = cast(sub(top, mul(b.z, ahead)), down)
       if (h && dot(h.normal, b.y) > 0.3) {
         const bottom = h.t - Math.sqrt(r * r - ahead * ahead) + r

@@ -90,7 +90,7 @@ const commands = {
     const at = join(to, flags.dir ?? 'kimpact')
     for (const [f, text] of Object.entries(WEB)) put(join(at, f), text)
     const extra = own(); if (Object.keys(extra).length) put(join(at, 'my-cars.json'), JSON.stringify(extra, null, 2) + '\n')
-    console.log(`${relative(process.cwd(), at) || at}: ${Object.keys(WEB).length} modules. Start with rapier.js (physics) and three.js (looks). They need @dimforge/rapier3d-compat and three, which stay your own packages.`)
+    console.log(`${relative(process.cwd(), at) || at}: ${Object.keys(WEB).length} modules. In a three.js game start with play.js, otherwise with rapier.js (physics alone). They need @dimforge/rapier3d-compat and three, which stay your own packages.`)
   }
 }
 const command = Object.hasOwn(commands, words[0]) ? commands[words[0]] : null
