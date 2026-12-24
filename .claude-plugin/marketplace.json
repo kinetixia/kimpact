@@ -1,0 +1,5 @@
+{
+  "name": "crashsmith",
+  "owner": { "name": "Kinetixia", "email": "kinetixia@proton.me" },
+  "plugins": [{ "name": "crashsmith", "version": "0.1.0", "source": "./", "category": "development", "description": "Realistic physics of cars and the human body for browser games, ordinary games and Roblox." }]
+}

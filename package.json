@@ -1,0 +1,21 @@
+{
+  "name": "crashsmith",
+  "version": "0.1.0",
+  "description": "Realistic physics of cars and the human body for browser games, ordinary games and Roblox.",
+  "private": true,
+  "license": "MIT",
+  "author": "Kinetixia <kinetixia@proton.me>",
+  "type": "module",
+  "bin": { "crashsmith": "dist/crashsmith.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "demo": "node demo/build.mjs",
+    "test": "npm run build && node --test"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
