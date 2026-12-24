@@ -482,6 +482,25 @@ export class Kimpact {
     for (const { body } of Object.values(p.down.parts)) { for (let i = 0; i < body.numColliders(); i++) this.owner.delete(body.collider(i).handle); this.world.removeRigidBody(body) }
     p.down = null
   }
+  /**
+   * Puts a car, a person or a thing somewhere else, at rest. position is what addCar, addPerson and addThing take:
+   * the ground under a car, the feet of a person. Whoever was lying stands there.
+   */
+  place(x, position, angle) {
+    const p = V(position.x, position.y ?? 0, position.z), body = x.body ?? x.walker, q = angle === undefined ? null : heading(angle)
+    if (x.kind === 'person') {
+      if (x.down) { this.#clear(x); x.walker.setEnabled(!x.seat); x.away = !!x.seat }
+      Object.assign(x, { gait: newGait(), rising: 0, falling: 0, stagger: 0, angle: angle ?? x.angle }); p.y += x.height / 2
+    } else {
+      if (x.kind === 'car') { p.y += x.spec.comHeight; x.quiet = 0; setSpeed(x.state, 0) }
+      if (q) body.setRotation(q, true)
+      body.setAngvel(V(), true)
+    }
+    body.setTranslation(p, true); body.setLinvel(V(), true); x.last = x.next = x.shown = null
+    if (x.kind === 'car') x.now = this.frame(x)
+  }
+  /** Where the feet of a person are now, smoothed. Of somebody lying: the ground under the hips, roughly. */
+  feet(p) { const { x, y, z } = this.where(p.down ? p.down.parts.LowerTorso : p).position; return V(x, y - (p.down ? 0.12 : p.height / 2), z) }
   remove(x) {
     if (x.kind === 'thing') this.things.remove(x)
     else if (x.kind === 'car') { for (const c of [x.cell, ...x.shell]) this.owner.delete(c.handle); this.world.removeRigidBody(x.body); this.cars = this.cars.filter(c => c !== x) }

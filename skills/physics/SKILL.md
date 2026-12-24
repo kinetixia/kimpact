@@ -35,8 +35,8 @@ play.update(dt)
 ```
 
 - Metres, kilograms, seconds, y up. A car looks along -z. `position` is the point on the ground under it. If the game uses other units, scale its map, not the physics.
-- Move the player with `want`, a car with `input`. Never set the position of a mesh or body by hand each frame. To put something elsewhere use `body.setTranslation`.
-- Draw or follow with a camera from `play.physics.where(car)`, which is smoothed: `{ position, rotation }`.
+- Move the player with `want`, a car with `input`. Never set the position of a mesh or body by hand each frame. To put a car, a person or a thing elsewhere use `play.place(x, { x, y, z }, angle)`, where y is the ground under it (for a thing its middle).
+- Draw or follow with a camera from `play.physics.where(car)`, which is smoothed: `{ position, rotation }`. For a person that is the middle of the body, `play.physics.feet(me)` gives the feet.
 - Build the first person of each `build`/`long`/`seed` and the first car of each kind while the game loads. That takes up to a second, every further one about a millisecond.
 - `play.night = true` turns on lamps, and two spot lights for the closest cars. `effects: false` leaves out smoke and sparks. `play.effects.light` (0 to 1) darkens smoke at night.
 - For good looks the scene needs an environment. Without a map that brings its own: `const sky = play.look.sky(renderer)`, then `scene.background = sky.background`, `scene.environment = sky.texture`.
@@ -61,7 +61,7 @@ play.person({ model: SkeletonUtils.clone(gltf.scene), animate: ({ speed, dt }) =
 
 - `play.map(object)` makes every mesh solid and returns `{ remove() }`. Without `surface` the names of meshes and materials are read. Leave out leaves, decals and water with `skip` or `userData.solid = false`. Use simple meshes for collision if the game has them.
 - cobblecat: `play.city(await loadCity(...))`. Lamps, signs and bollards break off, bins and benches are loose, parked cars become real when somebody is near. Grip follows `city.weather.wet`.
-- With ruckus in the game let it handle the town's cars: `play.city(city, { cars: false })`, and give it `play.physics`.
+- With ruckus in the game let it handle the town's cars: `play.city(city, { cars: false })`. Pass `player: me` as its instructions say, and call `play.update(dt)` before `ruckus.update(dt)`. `play.enter` is only for cars made with `play.car`.
 - Sectors: `physics.addGround(boxes, { each: 80, done })`, `physics.removeGround(handle)`. Before the ground of an area goes, `physics.pause({ min: { x, z }, max: { x, z } })`, after it is back `resume` with the same object. Beyond `physics.reach` (170 m) from the player everything rests by itself, so load collision a little further than that.
 
 ### Without three.js, or by parts

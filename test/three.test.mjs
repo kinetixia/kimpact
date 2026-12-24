@@ -85,3 +85,12 @@ test('in and out of a car', async () => {
   car.input.throttle = 0; car.input.brake = 1; go(3); play.leave(me); go(0.5)
   assert.ok(!me.down, 'on their feet'); assert.ok(me.view.group.visible); near(me.walker.translation().z, car.body.translation().z, 0.6, 'next to the car')
 })
+test('put somewhere else: feet on the ground, at rest, standing', async () => {
+  const { play, road, go } = await game(); play.map(road)
+  const me = play.person({ detail: 0.3 }), car = play.car('Tiny', { position: { x: -9, y: 0, z: 0 }, speed: 10 }); play.follow = me; go(0.5)
+  play.physics.fall(me, { velocity: { x: 0, y: 0, z: -4 } }); go(0.4); assert.ok(me.down)
+  play.place(me, { x: 20, y: 0, z: 5 }, 1); play.place(car, { x: 30, y: 0, z: 0 }, Math.PI); go(0.5)
+  const f = play.physics.feet(me), c = play.physics.where(car).position
+  assert.ok(!me.down); near(f.x, 20, 0.05, 'x'); near(f.y, 0, 0.05, 'feet'); near(f.z, 5, 0.05, 'z'); near(me.angle, 1, 0.01, 'angle')
+  near(c.x, 30, 0.05, 'car x'); near(c.z, 0, 0.05, 'car stands'); near(c.y, car.spec.comHeight, 0.02, 'car height')
+})

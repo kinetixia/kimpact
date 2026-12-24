@@ -41,6 +41,8 @@ export class Play {
     const p = this.physics.addPerson({ position, angle, height, mass, health })
     return this.#show(p, model ? new OwnPersonView(this.THREE, model, { height, animate, bones }) : new PersonView(this.look, { height, detail: this.detail, ...looks }))
   }
+  /** Puts a car, a person or a thing somewhere else. For a person y is where the feet stand. */
+  place(x, position, angle) { this.physics.place(x, position, angle); if (x.view) x.view.drawn = false; }
   thing(options) { return this.physics.addThing(options) }
   #show(x, view) { this.scene.add(view.group); this.views.set(x, view); x.view = view; return x }
   /** Any three.js object, or a sector of a map. Returns { remove() }. */
@@ -59,7 +61,7 @@ export class Play {
   /** And gets out again on the left. */
   leave(person) {
     const car = person.seat
-    if (!car) return
+    if (!car?.spec) return
     const { p, x, v } = this.physics.frame(car), out = car.spec.card.width / 2 + 0.45
     person.seat = null; person.away = false; person.walker.setEnabled(true); person.view.group.visible = true
     person.walker.setTranslation({ x: p.x - x.x * out, y: p.y - car.spec.comHeight + person.height / 2 + 0.05, z: p.z - x.z * out }, true); person.walker.setLinvel(v, true); person.last = person.next = person.shown = null

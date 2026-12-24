@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.2
+
+- `place(x, position, angle)` puts a car, a person or a thing somewhere else. `physics.feet(person)` says where somebody stands.
+
 ## 0.4.1
 
 - Cars no longer drive up planters and low walls and tip over. The lower edge of the bumper stops them, also in Godot and Unity.
