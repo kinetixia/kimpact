@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.5
+
+- A car that hits a wall at about 100 km/h or more no longer bounces back like a ball. Godot was not affected.
+
 ## 0.4.4
 
 - A city map no longer places all its props again in every frame while some of them are far from the player.

@@ -63,3 +63,12 @@ test('a listener can be wrapped', () => {
   cs.on = (name, e) => { was(name, e); heard.push(name) }
   cs.blast(V(0, 1, 0), 0.1); assert.deepEqual(heard, ['blast'])
 })
+test('a car that hits a wall at any speed stays there', () => {
+  for (const name of ['Hatchback', 'Sedan', 'Van', 'Tiny']) for (const v of [15, 25, 28, 30, 32, 35, 40]) for (const thick of [0.04, 0.7]) {
+    const { w, cs, go } = world()
+    cs.describe(w.createCollider(R.ColliderDesc.cuboid(6, 0.65, thick / 2).setTranslation(0, 0.65, -12)), { surface: 'Concrete' })
+    const car = cs.addCar(cars[name], { speed: v }); let back = 0
+    go(1.5, () => { back = Math.max(back, car.body.linvel().z) })
+    assert.ok(back < 4 && car.body.translation().z > -12, `${name} at ${v} m/s, wall ${thick} m: came back with ${back} m/s, at ${car.body.translation().z}`)
+  }
+})

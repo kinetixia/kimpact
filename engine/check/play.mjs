@@ -21,6 +21,8 @@ export async function play() {
   scene(3, k => [k.addCar(cars.Hatchback, { position: V(0, 0, 8), speed: fast }), k.addCar(cars.Sedan, { position: V(0.3, 0, -8), angle: Math.PI, speed: fast })], (k, t, [a, b]) => { if (t > 2.5) { say('head-on a', crush(a)); say('head-on b', crush(b)) } })
   scene(3, (k, block, hear) => { hear.topple = () => say('post fell', 1); block(V(0.15, 5, 0.15), V(0, 2.5, -8), { strength: 60000, mass: 80 }); return k.addCar(cars.Hatchback, { speed: fast }) }, (k, t, a) => { if (t > 2.5) say('post speed after', speed(a.body)) })
   scene(4, (k, block) => { block(V(1.2, 0.45, 1.2), V(0.75, 0.225, -6)); const c = k.addCar(cars.Hatchback, { speed: 3.5 }); c.input.throttle = 0.4; return c }, (k, t, a) => { if (t > 3.5) { say('low wall z', a.body.translation().z); say('low wall height', a.body.translation().y - a.spec.comHeight) } })
+  let back = 0
+  scene(2, (k, block) => { block(V(200, 4, 2), V(0, 2, -12)); return [25, 28, 30, 32, 35, 40].map((v, i) => k.addCar(i % 2 ? cars.Sedan : cars.Hatchback, { position: V(i * 8 - 20), speed: v })) }, (k, t, all) => { back = Math.max(back, ...all.map(c => c.body.linvel().z)); if (t > 1.8) say('fast wall rebound', back) })
   scene(9, (k, block, hear) => { block(V(4, 6, 4), V(12, 3)); const p = k.addPerson(), q = k.addPerson({ position: V(10.5, 6) }); p.want = V(0, 0, -1.4); q.want = V(-1.4); hear.hurt = e => { if (e.person === q) say('fall damage', e.harm.damage) }; return [p, q] }, (k, t, [p]) => { if (t > 5) say('walked', -p.walker.translation().z / 5) })
   let high = 0
   scene(6, (k, block, hear) => { hear.hurt = e => say('hit damage', e.harm.damage); return [k.addPerson({ position: V(0.2, 0, -9), angle: 1 }), k.addCar(cars.Hatchback, { speed: 40 / 3.6 })] }, (k, t, [p, a]) => {

@@ -45,9 +45,10 @@ export function stepCrush(s, hits, b, dt) {
     const free = dot(sub(add(h.point, o.moved ?? V()), from), h.normal) / facing, deep = q.depth + (o.depth ?? 0) - free
     if (deep > 0) { if (!way.has(h.zone)) way.set(h.zone, new Map()); const own = mine(q, o, deep); h.theirs = Math.max(h.theirs ?? 0, deep - own); way.get(h.zone).set(h.column, { deep: own, hit: h }) }
   }
-  s.hardest = 0
+  s.hardest = 0; s.flat = false
   for (const [i, list] of way) {
     const q = s.zones[i], a = turn(b, q.axis)
+    for (const { deep } of list.values()) if (deep > q.depth - 0.05) s.flat = true
     for (const c of q.columns) {
       let deep = 0, hit = null
       for (const [n, other] of list) {

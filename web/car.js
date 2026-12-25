@@ -79,7 +79,7 @@ function steering(s, b, i, speed, dt) {
  */
 export function stepCar(s, start, input, ground, hits, time) {
   const k = s.spec, n = Math.max(1, Math.ceil(time / STEP - 0.01)), dt = time / n, b = { ...start }, e = k.engine, box = k.gears, r = k.tire.radius, wheels = s.wheels
-  let total = V(), twist = V()
+  let total = V(), twist = V(), flat = false
   const fwd = -dot(b.v, b.z), hold = clamp(input.handbrake ?? 0, 0, 1), touching = !!hits?.length
   let gas = clamp(input.throttle ?? 0, 0, 1), stop = clamp(input.brake ?? 0, 0, 1)
   const manual = input.gear !== undefined && input.gear !== null
@@ -206,7 +206,7 @@ export function stepCar(s, start, input, ground, hits, time) {
       force = add(add(sub(force, mul(b.v, 0.6125 * k.aero.drag * flow)), f), h)
       torque = add(torque, add(cross(mul(b.z, k.axles.front.z), f), cross(mul(b.z, k.axles.rear.z), h)))
     }
-    if (touching) { const [f, t] = stepCrush(s.crush, hits, b, dt); force = add(force, f); torque = add(torque, t) }
+    if (touching) { const [f, t] = stepCrush(s.crush, hits, b, dt); flat ||= s.crush.flat; force = add(force, f); torque = add(torque, t) }
 
     if (s.outside) { force = add(force, s.outside.force); torque = add(torque, s.outside.torque) }
     total = add(total, force); twist = add(twist, torque)
@@ -229,7 +229,7 @@ export function stepCar(s, start, input, ground, hits, time) {
   for (const w of wheels) w.turn = (((w.turn + w.spin * time) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
   s.outside = null
   wear(s, time)
-  return { force: mul(total, 1 / n), torque: mul(twist, 1 / n), body: b }
+  return { force: mul(total, 1 / n), torque: mul(twist, 1 / n), body: b, flat }
 }
 
 /** What a crash leaves behind: a leaking radiator, crooked wheels, flat tyres. */

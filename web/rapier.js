@@ -283,8 +283,10 @@ export class Kimpact {
     const out = stepCar(s, b, car.input, ground, hits.length ? hits : null, dt)
     car.body.resetForces(false); car.body.resetTorques(false)
     // Forces, not impulses: Rapier spreads them over its substeps the same way as gravity.
-    car.body.addForce(out.force, true)
-    car.body.addTorque(out.torque, true)
+    // Only when the crumple zone is used up and the cabin itself meets the wall it has to be an impulse. Otherwise
+    // Rapier's contact stops the car first and the rest of the force throws it back.
+    if (out.flat) { car.body.applyImpulse(mul(out.force, dt), true); car.body.applyTorqueImpulse(mul(out.torque, dt), true) }
+    else { car.body.addForce(out.force, true); car.body.addTorque(out.torque, true) }
     car.jolt = len(V(s.accel.x, 0, s.accel.z)) / 9.81
     for (const o of bodies.values()) {
       if (!o.count) continue
