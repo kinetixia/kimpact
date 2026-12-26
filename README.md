@@ -166,3 +166,15 @@ Put a data sheet in `.kimpact/cars.json`. If you know real test results, `fit` t
 - Exported Godot games. The tests run the project itself.
 
 [Po polsku](docs/START-PL.md) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Sources and licences](NOTICE.md) · [MIT](LICENSE)
+
+## Local checks
+
+With Node.js 24, run `npm ci`, then `npm run lint`, `npm run types` and `npm test`. Run `npm run format` to apply Prettier to source and test files. The checks workflow is manual only.
+
+The declarations in `types/` mirror `web/`. Copy the matching declaration files alongside the JavaScript modules in a TypeScript game. Run `npm run types` after changing the web API.
+
+## City example
+
+Run `node bench/city.mjs` to time a fixed simulation with 20 cars and 20,000 ground boxes. The local development dependency is pinned to Rapier 0.20.0. Applications supplying their own Rapier still control their own version.
+
+Motorcycle in web/motorcycle.js is a single-track controller with limited lateral acceleration. Supply the movement and collision callback. The fragments helper in web/debris.js uses the generated car model to detach mirrors and plates from the affected car, spawns physical pieces and retires them after 20 seconds. Call update each frame and dispose on shutdown. The intact fleet keeps shared geometry.

@@ -6,15 +6,25 @@
   "license": "MIT",
   "author": "Kinetixia <kinetixia@proton.me>",
   "type": "module",
-  "bin": { "kimpact": "dist/kimpact.mjs" },
-  "engines": { "node": ">=20" },
+  "bin": {
+    "kimpact": "dist/kimpact.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node src/build.mjs",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test",
+    "lint": "eslint src test web",
+    "format": "prettier --write \"{src,test,web}/**/*.{js,mjs}\"",
+    "types": "tsc -p tsconfig.types.json && tsc --noEmit --target ES2022 --module NodeNext types/*.d.ts"
   },
   "devDependencies": {
-    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@dimforge/rapier3d-compat": "0.20.0",
     "esbuild": "^0.28.2",
-    "three": "^0.188.0"
+    "eslint": "9.39.1",
+    "prettier": "3.6.2",
+    "three": "^0.188.0",
+    "typescript": "5.9.3"
   }
 }

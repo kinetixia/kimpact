@@ -7,6 +7,7 @@ import { Injury } from './body.js'
 // Handbook values, rounded. style says how it comes apart, null means that it does not.
 const stuff = (density, friction, bounce, stiff, bend = 0, crush = 0, style = null) => ({ density, friction, bounce, stiff, bend: (bend * bend * 1000) / 18 / stiff, crush: (crush * crush * 1000) / 2 / stiff, style })
 const wood = stuff(600, 0.45, 0.3, 10, 70, 40, 'wood'), steel = stuff(7850, 0.45, 0.3, 200), concrete = stuff(2400, 0.65, 0.12, 30, 5, 40, 'stone'), rock = stuff(2700, 0.62, 0.15, 50, 12, 90, 'stone'), soil = stuff(1600, 0.7, 0.05, 0.05)
+/** @type {Record<string, {density:number,friction:number,bounce:number,stiff:number,bend:number,crush:number,style:string|null}>} */
 export const Materials = {
   Wood: wood, WoodPlanks: wood, Metal: steel, DiamondPlate: steel, CorrodedMetal: stuff(7850, 0.6, 0.25, 200), Aluminum: stuff(2700, 0.45, 0.3, 70), Foil: stuff(2700, 0.4, 0.2, 70),
   Concrete: concrete, Asphalt: stuff(2350, 0.7, 0.12, 5), Brick: stuff(1900, 0.65, 0.12, 15, 5, 40, 'stone'), Cobblestone: rock, Granite: rock, Slate: rock, Marble: rock, Rock: rock, Basalt: rock, Limestone: concrete, Sandstone: concrete, Pavement: concrete, Pebble: rock,

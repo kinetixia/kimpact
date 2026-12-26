@@ -16,12 +16,18 @@ import { addCity, addScene } from './map.js'
 import { newOccupant } from './occupant.js'
 import { cars } from './cars.js'
 
+/**
+ * @typedef {{THREE:object,RAPIER:object,scene:object,camera:object,world?:object,on?:(event:string,data:any)=>void,
+ * detail?:number,effects?:boolean,headlights?:number,reach?:number}} PlayOptions
+ */
+/** @param {PlayOptions} options */
 export async function start({ THREE, RAPIER, scene, camera, world, on, detail = 0.5, effects = true, headlights = 2, reach = 170 }) {
   await RAPIER.init?.()
   if (!world) { world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); world.timestep = 1 / 60 }
   return new Play({ THREE, RAPIER, scene, camera, world, on, detail, effects, headlights, reach })
 }
 export class Play {
+  /** @param {PlayOptions} options */
   constructor({ THREE, RAPIER, scene, camera, world, on, detail, effects, headlights, reach }) {
     Object.assign(this, { THREE, scene, camera, world, detail, views: new Map(), maps: new Set(), follow: null, night: false })
     this.physics = new Kimpact(RAPIER, world, { on }); this.physics.reach = reach
@@ -30,6 +36,10 @@ export class Play {
     this.beams = Array.from({ length: headlights }, () => { const l = new THREE.SpotLight('#fff1dc', 0, 55, 0.5, 0.75, 1.5); scene.add(l, l.target); return l })
   }
   /** name: a built-in car or your own data sheet. model: a three.js object of your own, front: where its nose points. */
+  /**
+   * @param {any} name
+   * @param {{model?:object,front?:string,wheels?:any,color?:string,detail?:number,[key:string]:any}} [options]
+   */
   car(name, { model, front, wheels, color, detail = this.detail, ...where } = {}) {
     const card = typeof name === 'string' ? cars[name] : name
     if (!card) throw new Error(`There is no car "${name}". Built in: ${Object.keys(cars).join(', ')}`)
@@ -37,6 +47,9 @@ export class Play {
     return this.#show(car, view)
   }
   /** Without `model` a person of kimpact, dressed by top, bottom, hair, skin, long, build. With it your rigged character. */
+  /**
+   * @param {{model?:object,animate?:Function,bones?:object,position?:object,angle?:number,height?:number,mass?:number,health?:number,[key:string]:any}} [options]
+   */
   person({ model, animate, bones, position, angle, height = 1.76, mass, health, ...looks } = {}) {
     const p = this.physics.addPerson({ position, angle, height, mass, health })
     return this.#show(p, model ? new OwnPersonView(this.THREE, model, { height, animate, bones }) : new PersonView(this.look, { height, detail: this.detail, ...looks }))

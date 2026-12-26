@@ -9,3 +9,5 @@ export * from './cars.js'
 export * from './carmodel.js'
 export * from './person.js'
 export * from './matter.js'
+
+export { Motorcycle } from './motorcycle.js'

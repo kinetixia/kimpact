@@ -17,6 +17,11 @@ const guess = (...names) => { for (const n of names) if (n) for (const [r, s] of
  * function (mesh) => name. Without it the names of meshes and materials are read. Meshes with
  * userData.solid === false stay out, `skip` leaves out more: skip: mesh => mesh.name.startsWith('Leaf').
  */
+/**
+ * @param {any} physics
+ * @param {any} root
+ * @param {{surface?:string|Function,skip?:Function}} [options]
+ */
 export function addScene(physics, root, { surface, skip = () => false } = {}) {
   const { R, world } = physics, colliders = [], flags = R.TriMeshFlags?.FIX_INTERNAL_EDGES, seen = o => { for (let p = o; p; p = p.parent) if (p.userData?.solid === false) return false; return true }
   root.updateWorldMatrix(true, true)

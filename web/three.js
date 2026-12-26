@@ -5,7 +5,9 @@ import { bend } from './crush.js'
 import { ThingViews } from './thingview.js'
 import { personModel, BONES, stride, place, loose, blend } from './person.js'
 
-const join = l => { const o = { position: [], normal: [], index: [] }; for (const q of l) { const n = o.position.length / 3; for (const v of q.position) o.position.push(v); for (const v of q.normal) o.normal.push(v); for (const i of q.index) o.index.push(i + n) } return o }
+const join = l => { const o = { position: [], normal: [], index: [], detachable:[] }; for (const q of l) { const n = o.position.length / 3;
+    if (q.name==='mirror'||q.name==='plate') o.detachable.push({name:q.name,start:n,end:n+q.position.length/3})
+     for (const v of q.position) o.position.push(v); for (const v of q.normal) o.normal.push(v); for (const i of q.index) o.index.push(i + n) } return o }
 const SHADOW = new Set(['paint', 'small', 'rubber', 'alloy', 'black', 'trim', 'under'])
 
 export class Look {
@@ -30,6 +32,7 @@ export class Look {
   geometry(m) {
     const g = new this.T.BufferGeometry()
     g.setAttribute('position', new this.T.Float32BufferAttribute(m.position, 3)); g.setAttribute('normal', new this.T.Float32BufferAttribute(m.normal, 3)); g.setIndex(m.index)
+    if (m.detachable?.length) g.userData.detachable=m.detachable
     return g
   }
   /** Geometry is made once for each data sheet and shared by every car that uses it, until one is dented. */
@@ -44,6 +47,10 @@ export class Look {
     }
     return this.models.get(key)
   }
+  /**
+   * @param {any} spec
+   * @param {{color?:string,flake?:number,detail?:number}} [options]
+   */
   car(spec, { color = '#8e1b1d', flake, detail } = {}) { return new CarView(this, spec, this.paint(color, flake), detail) }
   /** Draws every thing that physics.addThing() made, and its pieces. Call update() on it once a frame. */
   things(scene, physics) { return new ThingViews(this, scene, physics) }
@@ -117,6 +124,7 @@ export class CarView {
     for (const part of this.body) {
       // Only what is in sight now. The other set follows when it is needed.
       if (!again && !part.mesh.visible) continue
+      if (part.material==='glass' && !part.keep && crush.worst>.24) part.mesh.material=this.look.material.broken
       if (part.mesh.geometry === part.rest) part.mesh.geometry = part.rest.clone()
       const from = part.rest.attributes.position.array, to = part.mesh.geometry.attributes.position, a = to.array
       for (let i = 0; i < a.length; i += 3) { q.x = from[i]; q.y = from[i + 1]; q.z = from[i + 2]; const d = bend(crush, q); a[i] = q.x + d.x; a[i + 1] = q.y + d.y; a[i + 2] = q.z + d.z }

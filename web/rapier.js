@@ -25,6 +25,9 @@ const qlog = q => { const s = Math.hypot(q.x, q.y, q.z), k = q.w < 0 ? -1 : 1, a
 
 export class Kimpact {
   /**
+   * @param {object} R
+   * @param {object} world
+   * @param {{on?:(event:string,data:any)=>void,water?:number}} [options]
    * R: the Rapier module. world: a Rapier world with gravity (0, -9.81, 0).
    * on(event, data) hears 'crash', 'hurt', 'topple', 'ejected', 'break', 'knock', 'blast' and 'gone'.
    */
@@ -76,7 +79,7 @@ export class Kimpact {
   /** Far from `focus` everything stands still and costs nothing, so the map there may be missing too. */
   #range() {
     const f = this.focus, far = (x, p) => {
-      for (const { min, max } of this.holes) if (p.x > min.x && p.x < max.x && p.z > min.z && p.z < max.z) return true
+      for (const { min, max } of this.holes) if (p.x >= min.x && p.x < max.x && p.z >= min.z && p.z < max.z) return true
       if (!f) return false
       const d = Math.hypot(p.x - f.x, p.z - f.z); return d > this.reach * (x.away ? 1 : 1.08) }
     const set = (x, body, on) => { if (!!x.away === !on) return; x.away = !on; body.setEnabled(on); x.last = x.next = x.shown = null }
@@ -94,6 +97,10 @@ export class Kimpact {
    * Solid ground and walls from a list of boxes { surface, tag, box: [w, h, d], position, rotation }, as cobblecat
    * writes them. each: how many per step, so that a new sector of the map does not cost a frame.
    */
+  /**
+   * @param {any} solids
+   * @param {{each?:number,done?:(ground:any)=>void}} [options]
+   */
   addGround(solids, { each = Infinity, done } = {}) {
     const g = { colliders: [], left: [...solids], each, done, ready: false }
     this.queue.push(g); this.#lay(g)
@@ -101,13 +108,16 @@ export class Kimpact {
   }
   removeGround(g) { this.queue = this.queue.filter(q => q !== g); g.left = []; for (const c of g.colliders.splice(0)) this.forget(c) }
   /** Takes a collider of the map away. */
-  forget(c) { if (this.world.getCollider(c.handle) !== c) return; this.info.delete(c.handle); this.world.removeCollider(c, false) }
+  forget(c) { if (this.world.getCollider(c.handle) !== c) return; if (this.world.colliders.len() === this.known) this.known--; this.info.delete(c.handle); this.world.removeCollider(c, false) }
   #lay(g) {
     const { R, world } = this
+    const current = world.colliders.len() === this.known
     for (const s of g.left.splice(0, g.each)) {
       const [x, y, z] = s.position, [a, b, c, w] = s.rotation ?? [0, 0, 0, 1], [i, j, k] = s.box
       g.colliders.push(this.describe(world.createCollider(R.ColliderDesc.cuboid(i / 2, j / 2, k / 2).setTranslation(x, y, z).setRotation({ x: a, y: b, z: c, w })), { surface: NAMED[s.surface] ?? s.surface, tag: s.tag }))
     }
+    // Every new ground collider was already described above.
+    if (current) this.known = world.colliders.len()
     if (g.left.length) return
     this.queue = this.queue.filter(q => q !== g); g.ready = true; g.done?.(g)
   }
@@ -409,6 +419,10 @@ export class Kimpact {
   }
 
   /** From standing to a loose body. pose: rotations per bone, relative to the parent, optional. */
+  /**
+   * @param {any} p
+   * @param {{velocity?:{x:number,y:number,z:number},stunned?:number}} [options]
+   */
   fall(p, { velocity, stunned = 0.6 } = {}) {
     if (p.down) return
     const { R, world } = this, h = p.height, at = p.walker.translation(), base = sub(at, V(0, h / 2)), q0 = heading(p.angle), v = velocity ?? p.walker.linvel()

@@ -14,6 +14,9 @@ const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 }, person = { stiff: 0.5 }
 export class Things {
   constructor(cs, groups) { Object.assign(this, { cs, groups, list: new Map(), waters: [], wind: V(), pieces: [], most: 240, seed: 1 }) }
 
+  /**
+   * @param {{size?:number|object,mass?:number,velocity?:object,spin?:object,color?:string|number,[key:string]:any}} [options]
+   */
   add({ shape = 'box', size, material: name = 'Wood', position = V(), rotation = UPRIGHT, fixed = false, fill = 1, mass, breaks = true, velocity, spin, color, hidden = false, piece = null, size0 = null } = {}) {
     const { R, world } = this.cs, m = material(name), s = typeof size === 'number' ? V(size, size, size) : V(size.x, size.y, size.z)
     if (!(Math.min(s.x, s.y, s.z) > 0)) throw new Error('A thing needs a size in metres: a number or { x, y, z }.')

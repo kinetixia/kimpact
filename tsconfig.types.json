@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "outDir": "types",
+    "rootDir": "web",
+    "types": []
+  },
+  "include": [
+    "web/*.js"
+  ]
+}

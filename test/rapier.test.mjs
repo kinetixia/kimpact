@@ -72,3 +72,18 @@ test('a car that hits a wall at any speed stays there', () => {
     assert.ok(back < 4 && car.body.translation().z > -12, `${name} at ${v} m/s, wall ${thick} m: came back with ${back} m/s, at ${car.body.translation().z}`)
   }
 })
+
+test('the origin belongs to exactly one paused sector', () => {
+  const { w, cs } = world()
+  try {
+    const car = cs.addCar(cars.Hatchback, { position: V(0, 3, 0) })
+    const negative = { min: { x: -64, z: -64 }, max: { x: 0, z: 0 } }
+    const positive = { min: { x: 0, z: 0 }, max: { x: 64, z: 64 } }
+    cs.pause(negative)
+    assert.ok(car.body.isEnabled())
+    cs.pause(positive)
+    assert.ok(!car.body.isEnabled())
+    cs.resume(positive)
+    assert.ok(car.body.isEnabled())
+  } finally { w.free() }
+})

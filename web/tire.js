@@ -6,6 +6,7 @@ const surf = (grip, slide, rolling, soft, rough, wet) => ({ grip, slide, rolling
 const asphalt = surf(1, 0.82, 0.013, 1, 0, 0.72), slab = surf(0.97, 0.82, 0.013, 1, 0.001, 0.75), cobble = surf(0.8, 0.85, 0.017, 1.1, 0.008, 0.6)
 const gravel = surf(0.7, 0.92, 0.03, 2, 0.01, 0.9), earth = surf(0.75, 0.93, 0.05, 1.8, 0.012, 0.65), grass = surf(0.55, 0.9, 0.07, 2, 0.012, 0.55)
 const sand = surf(0.5, 0.97, 0.2, 3, 0.012, 1.1), snow = surf(0.24, 0.8, 0.025, 1.8, 0.004, 0.8), ice = surf(0.12, 0.7, 0.014, 1, 0, 0.6), smooth = surf(0.75, 0.8, 0.013, 1, 0, 0.5)
+/** @type {Record<string, {grip:number,slide:number,rolling:number,soft:number,rough:number,wet:number}>} */
 export const Surfaces = {
   Asphalt: asphalt, Concrete: slab, Pavement: slab, Limestone: slab, Slate: slab, Granite: slab, Sandstone: slab, Basalt: slab, Rock: cobble, Cobblestone: cobble, Brick: cobble,
   Pebble: gravel, Ground: earth, Mud: surf(0.4, 0.95, 0.15, 2.5, 0.015, 0.8), Grass: grass, LeafyGrass: grass, Sand: sand, Salt: sand, Snow: snow, Ice: ice, Glacier: ice,
