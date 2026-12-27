@@ -1,3 +1,6 @@
+/** Rate-independent touch steering. Pass the car's input, signed pedals, m/s and seconds.
+ * Braking stays immediate. Leave tire and traction limits to the car model. */
+export function driveInput(input: any, gas: any, turn: any, hand: any, speed: any, dt: any): any;
 export function heading(a: any): {
     x: number;
     y: number;
@@ -8,13 +11,17 @@ export class Kimpact {
     /**
      * @param {object} R
      * @param {object} world
-     * @param {{on?:(event:string,data:any)=>void,water?:number}} [options]
+     * @param {{on?:(event:string,data:any)=>void,water?:number,frame?:{target?:number,level:number}}} [options]
      * R: the Rapier module. world: a Rapier world with gravity (0, -9.81, 0).
      * on(event, data) hears 'crash', 'hurt', 'topple', 'ejected', 'break', 'knock', 'blast' and 'gone'.
      */
-    constructor(R: object, world: object, { on, water }?: {
+    constructor(R: object, world: object, { on, water, frame }?: {
         on?: (event: string, data: any) => void;
         water?: number;
+        frame?: {
+            target?: number;
+            level: number;
+        };
     });
     /** Your own listener. `ears` holds more of them, for effects, the map or another module. */
     set on(f: any);
@@ -34,6 +41,7 @@ export class Kimpact {
      * Functions in `before` run ahead of each step and get its length.
      */
     advance(dt: any): void;
+    substeps: number;
     rest: any;
     /** Where to draw a car, a thing or a standing person now: { position, rotation }. */
     where(x: any): any;

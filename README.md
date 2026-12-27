@@ -178,3 +178,9 @@ The declarations in `types/` mirror `web/`. Copy the matching declaration files 
 Run `node bench/city.mjs` to time a fixed simulation with 20 cars and 20,000 ground boxes. The local development dependency is pinned to Rapier 0.20.0. Applications supplying their own Rapier still control their own version.
 
 Motorcycle in web/motorcycle.js is a single-track controller with limited lateral acceleration. Supply the movement and collision callback. The fragments helper in web/debris.js uses the generated car model to detach mirrors and plates from the affected car, spawns physical pieces and retires them after 20 seconds. Call update each frame and dispose on shutdown. The intact fleet keeps shared geometry.
+
+### Mobile input and bounded catch-up
+
+Import `driveInput` and `Kimpact` from `web/rapier.js`. Call `driveInput(car.input, gas, turn, hand, speed, dt)` once per simulation update with signed pedal and steering values from −1 to 1, a handbrake flag, speed in m/s and seconds. Steering eases near center, turns more slowly at speed and returns faster. Releasing the throttle and applying the brake take effect immediately.
+
+Pass `{frame}` as the third Kimpact argument to share a Sentinel FramePacer. At a 30 Hz target with 60 Hz simulation, `advance(dt)` allows three steps per draw, or two under sustained overload. Excess whole steps count towards `droppedTime`. The simulation can slow down during stalls without increasing the integration step. Read `substeps` for the latest count.

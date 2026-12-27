@@ -27,12 +27,12 @@ export class Kimpact {
   /**
    * @param {object} R
    * @param {object} world
-   * @param {{on?:(event:string,data:any)=>void,water?:number}} [options]
+   * @param {{on?:(event:string,data:any)=>void,water?:number,frame?:{target?:number,level:number}}} [options]
    * R: the Rapier module. world: a Rapier world with gravity (0, -9.81, 0).
    * on(event, data) hears 'crash', 'hurt', 'topple', 'ejected', 'break', 'knock', 'blast' and 'gone'.
    */
-  constructor(R, world, { on = () => {}, water = 0 } = {}) {
-    Object.assign(this, { R, world, water, ears: new Set(), before: [], rest: 0, focus: null, reach: 170, holes: new Set(), queue: [] })
+  constructor(R, world, { on = () => {}, water = 0, frame = null } = {}) {
+    Object.assign(this, { R, world, water, pacer: frame, droppedTime: 0, substeps: 0, ears: new Set(), before: [], rest: 0, focus: null, reach: 170, holes: new Set(), queue: [] })
     this.on = on
     this.cars = []; this.people = []; this.info = new Map(); this.owner = new Map(); this.known = 0; this.time = 0
     this.things = new Things(this, { heavy: groups(WORLD, 0xffff), light: groups(LIGHT, 0xffff) })
@@ -49,12 +49,21 @@ export class Kimpact {
    */
   advance(dt) {
     const h = this.world.timestep
-    this.rest = Math.min(this.rest + Math.max(0, dt), h * 5)
+    this.substeps = 0
+    if (!Number.isFinite(dt) || !Number.isFinite(h) || h <= 0) return
+    const elapsed = this.rest + Math.max(0, dt)
+    // Keep the solver timestep and interpolation phase intact. Only discard
+    // whole excess steps on overloaded frames (e.g. after a WebView stall).
+    const nominal = Math.ceil(1 / ((this.pacer?.target || 30) * h))
+    const limit = this.pacer ? Math.min(5, Math.max(2, nominal + (this.pacer.level === 3 ? 0 : 1))) : 5
+    const excess = Math.max(0, Math.floor((elapsed + 1e-9) / h) - limit)
+    this.rest = this.pacer ? Math.max(0, elapsed - excess * h) : Math.min(elapsed, h * 5)
+    this.droppedTime += Math.max(0, elapsed - this.rest)
     let moved = false
     while (this.rest >= h - 1e-9) {
       if (this.rest < 2 * h - 1e-9) this.#remember()
       for (const f of this.before) f(h)
-      this.step(h); this.world.step(); this.rest = Math.max(0, this.rest - h); moved = true
+      this.step(h); this.world.step(); this.substeps++; this.rest = Math.max(0, this.rest - h); moved = true
     }
     this.#smooth(this.rest / h, moved)
   }
@@ -522,4 +531,23 @@ export class Kimpact {
     else if (x.kind === 'car') { for (const c of [x.cell, ...x.shell]) this.owner.delete(c.handle); this.world.removeRigidBody(x.body); this.cars = this.cars.filter(c => c !== x) }
     else { if (x.down) this.#clear(x); this.owner.delete(x.capsule.handle); this.world.removeRigidBody(x.walker); this.people = this.people.filter(c => c !== x) }
   }
+}
+
+/** Rate-independent touch steering. Pass the car's input, signed pedals, m/s and seconds.
+ * Braking stays immediate. Leave tire and traction limits to the car model. */
+export function driveInput(input, gas, turn, hand, speed, dt) {
+  const v = Math.abs(speed)
+  const x = clamp(turn, -1, 1)
+  const target = x * (0.62 + 0.38 * Math.abs(x))
+  const old = input.steer ?? 0
+  const returning = old * target < 0 || Math.abs(target) < Math.abs(old)
+  const tau = returning ? 0.061 : 0.087 + Math.min(v, 38) * 0.0026
+  const time = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0
+  input.steer = target + (old - target) * Math.exp(-time / tau)
+  if (target === 0 && Math.abs(input.steer) < 0.001) input.steer = 0
+  const pedal = clamp(gas, 0, 1)
+  input.throttle = pedal + Math.min(0, (input.throttle ?? 0) - pedal) * Math.exp(-time / 0.075)
+  input.brake = clamp(-gas, 0, 1)
+  input.handbrake = hand || (!gas && v < 0.9) ? 1 : 0
+  return input
 }
