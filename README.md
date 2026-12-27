@@ -184,3 +184,5 @@ Motorcycle in web/motorcycle.js is a single-track controller with limited latera
 Import `driveInput` and `Kimpact` from `web/rapier.js`. Call `driveInput(car.input, gas, turn, hand, speed, dt)` once per simulation update with signed pedal and steering values from −1 to 1, a handbrake flag, speed in m/s and seconds. Steering eases near center, turns more slowly at speed and returns faster. Releasing the throttle and applying the brake take effect immediately.
 
 Pass `{frame}` as the third Kimpact argument to share a Sentinel FramePacer. At a 30 Hz target with 60 Hz simulation, `advance(dt)` allows three steps per draw, or two under sustained overload. Excess whole steps count towards `droppedTime`. The simulation can slow down during stalls without increasing the integration step. Read `substeps` for the latest count.
+
+For games that already animate rider lean and use a narrow paired-wheel collision proxy, a vehicle card with `bike: true` accepts a combined rider and vehicle mass of 120–500 kg and a 0.1–0.6 m proxy track. It uses lighter hubs and stabilised roll inertia. This proxy is separate from the dedicated Motorcycle model.

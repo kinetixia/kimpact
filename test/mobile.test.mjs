@@ -28,3 +28,17 @@ test('touch response matches across rates, softens at speed and releases on brak
   assert.equal(a.throttle, 0)
   assert.ok(a.steer < b.steer)
 })
+
+import { checkCard, deriveSpec } from '../web/spec.js'
+test('motorcycle cards retain the rider mass and reject invalid dimensions independently of cars', () => {
+  for (const mass of [262,275]) {
+    const card = { bike:true, mass, wheelbase:1.36, length:2.06, width:0.76, height:1.15, track:0.16, kw:118, nm:114, idle:1300, redline:13500, final:4.3, drive:'rwd', tyre:'150/60 R17', gears:[2.6,2.03,1.67,1.44,1.28,1.17] }
+    assert.equal(checkCard(card), null)
+    const spec = deriveSpec(card)
+    assert.equal(spec.mass,mass)
+    assert.equal(spec.inertia.z,mass)
+    assert.match(checkCard({...card,bike:false}),/mass/)
+    assert.match(checkCard({...card,track:0}),/track/)
+    assert.match(checkCard({...card,mass:90}),/mass/)
+  }
+})

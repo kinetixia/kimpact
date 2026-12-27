@@ -1,7 +1,7 @@
 /**
  * @typedef {{mass:number,wheelbase:number,track:number,length:number,width:number,height:number,kw:number,
  * nm:number,redline:number,final:number,tyre:string,gears:number[],idle?:number,torqueCurve?:number[][],
- * name?:string,drive?:string,[key:string]:any}} CarCard
+ * bike?:boolean,name?:string,drive?:string,[key:string]:any}} CarCard
  */
 /** @param {unknown} k @returns {string|null} */
 export function checkCard(k: unknown): string | null;
@@ -153,6 +153,7 @@ export type CarCard = {
     gears: number[];
     idle?: number;
     torqueCurve?: number[][];
+    bike?: boolean;
     name?: string;
     drive?: string;
     [key: string]: any;

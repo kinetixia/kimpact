@@ -45,6 +45,8 @@ function curve(k) {
     [red, (watts / red) * RPM * 0.9],
   ]
 }
+// Lightweight game motorcycles use a narrow paired-wheel proxy and rider-inclusive mass.
+const bikeLimits = { mass: [120, 500], wheelbase: [1.1, 2], track: [0.1, 0.6], length: [1.6, 2.8], width: [0.4, 1.1] }
 const limits = {
   mass: [300, 40000],
   wheelbase: [1.4, 7],
@@ -60,7 +62,7 @@ const limits = {
 /**
  * @typedef {{mass:number,wheelbase:number,track:number,length:number,width:number,height:number,kw:number,
  * nm:number,redline:number,final:number,tyre:string,gears:number[],idle?:number,torqueCurve?:number[][],
- * name?:string,drive?:string,[key:string]:any}} CarCard
+ * bike?:boolean,name?:string,drive?:string,[key:string]:any}} CarCard
  */
 /** @param {unknown} k @returns {string|null} */
 export function checkCard(k) {
@@ -71,7 +73,7 @@ export function checkCard(k) {
     return e.message
   }
   if (!Array.isArray(k.gears) || !k.gears.length) return 'A car needs at least one gear.'
-  for (const [name, [lo, hi]] of Object.entries(limits))
+  for (const [name, [lo, hi]] of Object.entries(k.bike === true ? { ...limits, ...bikeLimits } : limits))
     if (!(typeof k[name] === 'number' && k[name] >= lo && k[name] <= hi))
       return `${name} is ${k[name]}. It has to lie between ${lo} and ${hi}. Lengths are in metres, mass in kilograms.`
   if ([...k.gears, k.reverse ?? 1].some((v) => !Number.isFinite(v) || v <= 0))
@@ -108,7 +110,7 @@ export function deriveSpec(k) {
   const zf = -L * (1 - share),
     zr = L * share,
     m = k.mass,
-    hub = 32 + 20 * radius,
+    hub = k.bike === true ? 11 : 32 + 20 * radius,
     grip = k.grip ?? 1.02,
     travel = k.travel ?? 0.09,
     electric = k.electric === true
@@ -165,7 +167,7 @@ export function deriveSpec(k) {
     mass: m,
     wheelbase: L,
     comHeight: up,
-    inertia: V(0.92 * m * zr * -zf * 1.02, m * zr * -zf * 1.02, m * (0.335 * k.width) ** 2),
+    inertia: V(0.92 * m * zr * -zf * 1.02, m * zr * -zf * 1.02, k.bike === true ? m : m * (0.335 * k.width) ** 2),
     size: V(k.width, k.height, k.length),
     axles: { front, rear },
     tire: {
