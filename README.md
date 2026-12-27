@@ -186,3 +186,7 @@ Import `driveInput` and `Kimpact` from `web/rapier.js`. Call `driveInput(car.inp
 Pass `{frame}` as the third Kimpact argument to share a Sentinel FramePacer. At a 30 Hz target with 60 Hz simulation, `advance(dt)` allows three steps per draw, or two under sustained overload. Excess whole steps count towards `droppedTime`. The simulation can slow down during stalls without increasing the integration step. Read `substeps` for the latest count.
 
 For games that already animate rider lean and use a narrow paired-wheel collision proxy, a vehicle card with `bike: true` accepts a combined rider and vehicle mass of 120–500 kg and a 0.1–0.6 m proxy track. It uses lighter hubs and stabilised roll inertia. This proxy is separate from the dedicated Motorcycle model.
+
+### Two-wheel controls
+
+The web entry exports `balanceBike`, `bikeEngines` and `driveFallback`. Keep the rider and vehicle in world coordinates during dismounts. Run fallback motion only while the physics owner is unavailable, never alongside a live rigid body.

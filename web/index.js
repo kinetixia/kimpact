@@ -11,3 +11,4 @@ export * from './person.js'
 export * from './matter.js'
 
 export { Motorcycle } from './motorcycle.js'
+export { balanceBike, bikeEngines, driveFallback } from './driving.js'
