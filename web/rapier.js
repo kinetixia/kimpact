@@ -535,18 +535,22 @@ export class Kimpact {
 
 /** Rate-independent touch steering. Pass the car's input, signed pedals, m/s and seconds.
  * Braking stays immediate. Leave tire and traction limits to the car model. */
-export function driveInput(input, gas, turn, hand, speed, dt) {
-  const v = Math.abs(speed)
-  const x = clamp(turn, -1, 1)
-  const target = x * (0.62 + 0.38 * Math.abs(x))
-  const old = input.steer ?? 0
+export function driveInput(input, gas, turn, hand, speed, dt, { deadzone = 0, curve = 0.38, response = 1 } = {}) {
+  const v = Number.isFinite(speed) ? Math.abs(speed) : 0
+  if (!Number.isFinite(gas)) gas = 0
+  const raw = Number.isFinite(turn) ? clamp(turn, -1, 1) : 0
+  const zone = Number.isFinite(deadzone) ? clamp(deadzone, 0, 0.9) : 0
+  const x = Math.sign(raw) * Math.max(0, Math.abs(raw) - zone) / (1 - zone)
+  const blend = Number.isFinite(curve) ? clamp(curve, 0, 1) : 0.38
+  const target = x * (1 - blend + blend * Math.abs(x))
+  const old = Number.isFinite(input.steer) ? clamp(input.steer, -1, 1) : 0
   const returning = old * target < 0 || Math.abs(target) < Math.abs(old)
-  const tau = returning ? 0.061 : 0.087 + Math.min(v, 38) * 0.0026
+  const tau = returning ? 0.061 : (0.087 + Math.min(v, 38) * 0.0026) / (Number.isFinite(response) ? clamp(response, 0.25, 4) : 1)
   const time = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0
   input.steer = target + (old - target) * Math.exp(-time / tau)
   if (target === 0 && Math.abs(input.steer) < 0.001) input.steer = 0
   const pedal = clamp(gas, 0, 1)
-  input.throttle = pedal + Math.min(0, (input.throttle ?? 0) - pedal) * Math.exp(-time / 0.075)
+  input.throttle = pedal + Math.min(0, (Number.isFinite(input.throttle) ? clamp(input.throttle, 0, 1) : 0) - pedal) * Math.exp(-time / 0.075)
   input.brake = clamp(-gas, 0, 1)
   input.handbrake = hand || (!gas && v < 0.9) ? 1 : 0
   return input

@@ -190,3 +190,5 @@ For games that already animate rider lean and use a narrow paired-wheel collisio
 ### Two-wheel controls
 
 The web entry exports `balanceBike`, `bikeEngines` and `driveFallback`. Keep the rider and vehicle in world coordinates during dismounts. Run fallback motion only while the physics owner is unavailable, never alongside a live rigid body.
+
+The optional final parameter of `driveInput(input, gas, turn, hand, speed, dt, options)` calibrates a particular controller. Use `deadzone` from 0 to 0.9 to suppress neutral drift, `curve` from 0 (linear) to 1 (quadratic) for fine adjustments and `response` from 0.25 to 4 for steering speed. Full travel remains available. Defaults of 0, 0.38 and 1 retain the original response.

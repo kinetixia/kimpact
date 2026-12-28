@@ -111,3 +111,7 @@ Write a data sheet into `.kimpact/cars.json` under its name, with the fields of 
 - `measure` and `crash <car> --kmh 56` for numbers. Add `--unbelted`, `--post 0.3` or `--overlap 0.4`.
 - In a browser game, start it, drive, hit something, and look at a screenshot.
 - Tell the user what is a measurement and what is an estimate. Only `Hatchback` was compared with a road test. The strength of materials comes from handbook values and simple bending, so say "about". Injuries are a game model, not medical or safety advice.
+
+## Controller calibration
+
+Use driveInput with normalized inputs and signed speed in m/s. Keep the optional deadzone, curve and response in a host profile shared by equivalent controls. Measure neutral stick noise before setting the deadzone. Test full lock, release, pedal reversal and non-finite samples at 30 and 60 Hz. Keep braking immediate. Avoid stacking multiple filters on the same axis.

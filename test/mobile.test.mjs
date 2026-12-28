@@ -42,3 +42,14 @@ test('motorcycle cards retain the rider mass and reject invalid dimensions indep
     assert.match(checkCard({...card,mass:90}),/mass/)
   }
 })
+test('steering profiles suppress noise and recover from invalid samples without losing braking', () => {
+ const prefs={deadzone:0.1,curve:0.8,response:0.7}
+ const steer=(t,p)=>driveInput({},1,t,false,5,1/30,p).steer
+ assert.equal(steer(.08,prefs),0)
+ assert.ok(steer(.5,prefs)<steer(.5))
+ assert.equal(steer(-1,prefs),-steer(1,prefs))
+ const c=driveInput({steer:NaN,throttle:NaN},-1,NaN,false,Infinity,1/30,prefs)
+ assert.equal(c.steer,0)
+ assert.equal(c.throttle,0)
+ assert.equal(c.brake,1)
+})

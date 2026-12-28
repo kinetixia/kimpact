@@ -1,6 +1,10 @@
 /** Rate-independent touch steering. Pass the car's input, signed pedals, m/s and seconds.
  * Braking stays immediate. Leave tire and traction limits to the car model. */
-export function driveInput(input: any, gas: any, turn: any, hand: any, speed: any, dt: any): any;
+export function driveInput(input: any, gas: any, turn: any, hand: any, speed: any, dt: any, { deadzone, curve, response }?: {
+    deadzone?: number;
+    curve?: number;
+    response?: number;
+}): any;
 export function heading(a: any): {
     x: number;
     y: number;
