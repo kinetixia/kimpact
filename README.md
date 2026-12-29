@@ -3,13 +3,22 @@
   <img src="docs/images/banner.webp" width="100%" alt="A number plate that says kimpact drops onto a wet street, crumples as it hits the ground and comes to rest against a barrier, while broken glass flies around it">
 </picture>
 
-# kimpact
+<h1 align="center">Physics for a whole game</h1>
 
-Physics for a whole game. Cars crumple, people have weight in their bodies, and things break, float and fly by what they are made of.
+Cars crumple, people have weight in their bodies, and things break, float and fly by what they are made of.
 
 ![A red hatchback on a city street](docs/images/street.jpg)
 
 Everything in these pictures is drawn by the code of this plugin. No downloaded models or textures.
+
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> &nbsp;&nbsp;
+  <a href="#new">New</a> &nbsp;&nbsp;
+  <a href="#compared-with-a-real-car">Against a real car</a> &nbsp;&nbsp;
+  <a href="#in-a-browser-game">In your game</a> &nbsp;&nbsp;
+  <a href="#not-tested-yet">Not tested yet</a> &nbsp;&nbsp;
+  <a href="docs/START-PL.md" lang="pl">Po&nbsp;polsku</a>
+</p>
 
 ## Install
 
@@ -19,6 +28,15 @@ Everything in these pictures is drawn by the code of this plugin. No downloaded 
 ```
 
 Then ask Claude Code, for example "add a drivable car to my three.js game", "make the shop windows break" or "let crates float in the river". Node 20 or newer is needed.
+
+## New
+
+| What | In short |
+| --- | --- |
+| Motorcycles | Two wheels that lean and balance |
+| Parts that come off | Mirrors and number plates break off in a crash |
+| Calmer steering | Touch and gamepad steering with a dead zone and a curve you choose |
+| Big maps | Less work each frame, and no more spiral of catch-up after a stall |
 
 ## Compared with a real car
 
@@ -108,9 +126,9 @@ play.update(dt)   // every frame
 
 ### With a city and its people
 
-A street from cobblecat becomes solid with `play.city(city)`. Lamps and signs break off, bins and benches fall over, and a parked car becomes a real one when you come close. ruckus adds the police, the shops and everybody else.
+A street from cobblecat becomes solid with `play.city(city)`. Lamps and signs break off, bins and benches fall over, and a parked car becomes a real one when you come close. getaway adds the police, the shops and everybody else.
 
-[cobblecat](https://github.com/kinetixia/cobblecat) · [ruckus](https://github.com/kinetixia/ruckus)
+[cobblecat](https://github.com/kinetixia/cobblecat) · [getaway](https://github.com/kinetixia/getaway)
 
 [Rapier](https://rapier.rs) · [three.js](https://threejs.org)
 
@@ -167,13 +185,31 @@ Put a data sheet in `.kimpact/cars.json`. If you know real test results, `fit` t
 
 [Po polsku](docs/START-PL.md) · [Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Sources and licences](NOTICE.md) · [MIT](LICENSE)
 
-## Local checks
+## More from Kinetixia
+
+| Project | What it does |
+| --- | --- |
+| [cobblecat](https://github.com/kinetixia/cobblecat) | Real streets for your game |
+| [fpsfit](https://github.com/kinetixia/fpsfit) | Makes games run faster |
+| [getaway](https://github.com/kinetixia/getaway) | Robberies, police and traffic |
+| [npcbit](https://github.com/kinetixia/npcbit) | Residents who talk and remember |
+| [bugrook](https://github.com/kinetixia/bugrook) | Finds bugs and security holes |
+| [playermind](https://github.com/kinetixia/playermind) | Where Roblox players get stuck |
+| [looplynx](https://github.com/kinetixia/looplynx) | Why a Roblox game stutters |
+| [backtrack](https://github.com/kinetixia/backtrack) | Undoes one thing Claude did |
+| [stunttux](https://github.com/kinetixia/stunttux) | Tries Linux changes on a copy first |
+| [tungral](https://github.com/kinetixia/tungral) | Hardening for Debian |
+
+<details>
+<summary><strong>Technical notes</strong></summary>
+
+### Local checks
 
 With Node.js 24, run `npm ci`, then `npm run lint`, `npm run types` and `npm test`. Run `npm run format` to apply Prettier to source and test files. The checks workflow is manual only.
 
 The declarations in `types/` mirror `web/`. Copy the matching declaration files alongside the JavaScript modules in a TypeScript game. Run `npm run types` after changing the web API.
 
-## City example
+### City example
 
 Run `node bench/city.mjs` to time a fixed simulation with 20 cars and 20,000 ground boxes. The local development dependency is pinned to Rapier 0.20.0. Applications supplying their own Rapier still control their own version.
 
@@ -183,7 +219,7 @@ Motorcycle in web/motorcycle.js is a single-track controller with limited latera
 
 Import `driveInput` and `Kimpact` from `web/rapier.js`. Call `driveInput(car.input, gas, turn, hand, speed, dt)` once per simulation update with signed pedal and steering values from −1 to 1, a handbrake flag, speed in m/s and seconds. Steering eases near center, turns more slowly at speed and returns faster. Releasing the throttle and applying the brake take effect immediately.
 
-Pass `{frame}` as the third Kimpact argument to share a Sentinel FramePacer. At a 30 Hz target with 60 Hz simulation, `advance(dt)` allows three steps per draw, or two under sustained overload. Excess whole steps count towards `droppedTime`. The simulation can slow down during stalls without increasing the integration step. Read `substeps` for the latest count.
+Pass `{frame}` as the third Kimpact argument to share a bugrook FramePacer. At a 30 Hz target with 60 Hz simulation, `advance(dt)` allows three steps per draw, or two under sustained overload. Excess whole steps count towards `droppedTime`. The simulation can slow down during stalls without increasing the integration step. Read `substeps` for the latest count.
 
 For games that already animate rider lean and use a narrow paired-wheel collision proxy, a vehicle card with `bike: true` accepts a combined rider and vehicle mass of 120–500 kg and a 0.1–0.6 m proxy track. It uses lighter hubs and stabilised roll inertia. This proxy is separate from the dedicated Motorcycle model.
 
@@ -192,3 +228,5 @@ For games that already animate rider lean and use a narrow paired-wheel collisio
 The web entry exports `balanceBike`, `bikeEngines` and `driveFallback`. Keep the rider and vehicle in world coordinates during dismounts. Run fallback motion only while the physics owner is unavailable, never alongside a live rigid body.
 
 The optional final parameter of `driveInput(input, gas, turn, hand, speed, dt, options)` calibrates a particular controller. Use `deadzone` from 0 to 0.9 to suppress neutral drift, `curve` from 0 (linear) to 1 (quadratic) for fine adjustments and `response` from 0.25 to 4 for steering speed. Full travel remains available. Defaults of 0, 0.38 and 1 retain the original response.
+
+</details>

@@ -10,6 +10,15 @@ Realistyczna fizyka całej gry: auta, ludzie i przedmioty. Działa w grach przeg
 1. W Claude Code: `/plugin marketplace add kinetixia/kimpact`, potem `/plugin install kimpact@kimpact`.
 2. Napisz, czego chcesz, na przykład „dodaj do mojej gry w three.js auto, którym da się jeździć”, „niech szyby w sklepie pękają” albo „niech skrzynie pływają w rzece”.
 
+## Nowości
+
+| Co | W skrócie |
+| --- | --- |
+| Motocykle | Dwa koła, które się kładą i łapią równowagę |
+| Odpadające części | Lusterka i tablice odrywają się przy kraksie |
+| Spokojniejsze sterowanie | Dotyk i pad z martwą strefą i krzywą do ustawienia |
+| Duże mapy | Mniej pracy w każdej klatce |
+
 ## Gra w przeglądarce
 
 `install src --for web` kopiuje moduły do gry. Potrzebują pakietów `@dimforge/rapier3d-compat` i `three`. Całość podłącza się jednym obiektem z `kimpact/play.js`:
@@ -35,3 +44,18 @@ Podajesz materiał i rozmiar, a waga, tarcie, odbicie i wytrzymałość wychodz�
 Kompakt porównano z testem prawdziwego auta: 8,4 s do 100 km/h i 34,7 m hamowania ze 100 km/h, tak jak w teście. Pozostałe auta mają typowe wartości dla swojej klasy.
 
 Nie sprawdzono jeszcze na telefonach, na zwykłej karcie graficznej ani w edytorze Unity.
+
+## Inne projekty Kinetixia
+
+| Projekt | Co robi |
+| --- | --- |
+| [cobblecat](https://github.com/kinetixia/cobblecat/blob/main/docs/START-PL.md) | Prawdziwe ulice w Twojej grze |
+| [fpsfit](https://github.com/kinetixia/fpsfit/blob/main/docs/START-PL.md) | Przyspiesza gry |
+| [getaway](https://github.com/kinetixia/getaway/blob/main/docs/START-PL.md) | Napady, policja i ruch uliczny |
+| [npcbit](https://github.com/kinetixia/npcbit/blob/main/docs/START-PL.md) | Mieszkańcy, którzy mówią i pamiętają |
+| [bugrook](https://github.com/kinetixia/bugrook/blob/main/docs/START-PL.md) | Znajduje błędy i dziury |
+| [playermind](https://github.com/kinetixia/playermind/blob/main/docs/START-PL.md) | Gdzie utykają gracze Roblox |
+| [looplynx](https://github.com/kinetixia/looplynx/blob/main/docs/START-PL.md) | Czemu gra Roblox się zacina |
+| [backtrack](https://github.com/kinetixia/backtrack/blob/main/docs/START-PL.md) | Cofa jedną rzecz zrobioną przez Claude |
+| [stunttux](https://github.com/kinetixia/stunttux/blob/main/docs/START-PL.md) | Sprawdza zmiany w Linuksie na kopii |
+| [tungral](https://github.com/kinetixia/tungral) | Zabezpieczenie Debiana |
